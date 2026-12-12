@@ -49,3 +49,26 @@ separately after deployment.
 
 References: [OpenTelemetry exporters](https://opentelemetry.io/docs/languages/python/exporters/)
 and [Loki native OTLP](https://grafana.com/docs/loki/latest/send-data/otel/).
+
+## Provisioned monitoring configuration
+
+The versioned configuration under `infrastructure/monitoring/` provisions
+Prometheus 3.17.0, Loki 3.7.11 and Grafana 13.4.0, with image digests defined by the
+Kubernetes renderer. The **DataPulse — Local reliability** dashboard has 18 panels:
+API availability/freshness, consumer freshness/health, request rates/errors/p95,
+CPU cores, memory working set, lag, throughput/rejections, ETL duration/state/failures,
+active alerts, scrape health and correlated logs. Missing values display **No data**.
+
+Alert rules detect API loss, domain/resource collection loss, unhealthy consumers,
+failed ETL snapshots and recent HTTP failures. Prometheus rule tests cover firing,
+consumer recovery and the absence of false consumer-health alerts when only domain
+collection has failed. Failed ETL snapshot alerts intentionally remain until those
+historical failures are handled by a future lifecycle policy; no automatic history
+removal is introduced. There is no external notification delivery.
+
+Live verification confirmed all four scrape targets healthy, both Grafana data
+sources healthy, all dashboard PromQL expressions valid and trace-correlated records
+retrievable from Loki. A deliberately incomplete ETL snapshot fired its alert;
+a consumer stop produced a health 503, HTTP error metrics and its failure alert;
+restoring the consumer resolved that alert. The HTTP error alert also fired.
+Prometheus rule tests and Loki's `-verify-config=true` validation passed.

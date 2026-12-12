@@ -1,0 +1,37 @@
+rule_files:
+  - alerts.yaml
+evaluation_interval: 5s
+tests:
+  - interval: 10s
+    input_series:
+      - series: 'datapulse_consumer_healthy{job="datapulse-api",instance="api:8000"}'
+        values: '1 0+0x6 1+0x10'
+    alert_rule_test:
+      - eval_time: 50s
+        alertname: DataPulseConsumerUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: datapulse-api
+              instance: api:8000
+              severity: critical
+            exp_annotations:
+              summary: 'Consumer stopped, unassigned or heartbeat stale; inspect consumer and broker'
+      - eval_time: 90s
+        alertname: DataPulseConsumerUnavailable
+        exp_alerts: []
+  - interval: 10s
+    input_series:
+      - series: 'datapulse_domain_collection_up{job="datapulse-api"}'
+        values: '0+0x10'
+    alert_rule_test:
+      - eval_time: 40s
+        alertname: DataPulseDomainCollectionUnavailable
+        exp_alerts:
+          - exp_labels:
+              job: datapulse-api
+              severity: warning
+            exp_annotations:
+              summary: 'Domain metrics unavailable; do not interpret missing pipeline data as healthy'
+      - eval_time: 40s
+        alertname: DataPulseConsumerUnavailable
+        exp_alerts: []

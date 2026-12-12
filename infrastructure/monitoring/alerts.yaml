@@ -1,0 +1,39 @@
+groups:
+  - name: datapulse-local
+    rules:
+      - alert: DataPulseAPIUnavailable
+        expr: up{job="datapulse-api"} == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: 'API scrape target unavailable; inspect pod readiness and service endpoints'
+      - alert: DataPulseDomainCollectionUnavailable
+        expr: datapulse_domain_collection_up == 0
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: 'Domain metrics unavailable; do not interpret missing pipeline data as healthy'
+      - alert: DataPulseConsumerUnavailable
+        expr: datapulse_consumer_healthy == 0
+        for: 30s
+        labels: {severity: critical}
+        annotations:
+          summary: 'Consumer stopped, unassigned or heartbeat stale; inspect consumer and broker'
+      - alert: DataPulseETLFailed
+        expr: datapulse_jobs_failed_total > 0
+        for: 10s
+        labels: {severity: warning}
+        annotations:
+          summary: 'Failed ETL snapshots exist; inspect execution history and create corrected jobs'
+      - alert: DataPulseHTTPFailures
+        expr: sum(increase(datapulse_http_requests_total{status=~"5.."}[5m])) > 0
+        for: 10s
+        labels: {severity: warning}
+        annotations:
+          summary: 'Recent HTTP server errors; correlate trace and request IDs in logs'
+      - alert: DataPulseResourceCollectionUnavailable
+        expr: up{job="kubelet"} == 0
+        for: 30s
+        labels: {severity: warning}
+        annotations:
+          summary: 'Kubelet resource telemetry unavailable; inspect TLS and read-only metrics grants'
