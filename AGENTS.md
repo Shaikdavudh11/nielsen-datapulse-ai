@@ -103,6 +103,14 @@ Keep commits local unless the user explicitly requests a push for the current
 work. Report the files changed, purpose, verification results, and commit hash in
 detail. The initial repository publication is not continuing permission to push.
 
+## Release requirements
+
+Release-readiness documentation must distinguish local validation from published
+release state. Do not create tags, GitHub releases, package releases, public
+deployment claims, uptime claims, or production readiness claims unless the exact
+validation and publication steps have completed successfully. If local commits are
+ahead of the remote, report publication as pending instead of released.
+
 ## Execution workflow
 
 For every development task:
