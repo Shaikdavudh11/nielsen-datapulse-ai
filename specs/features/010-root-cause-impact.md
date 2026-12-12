@@ -108,3 +108,10 @@ regressions, type/lint/boundary checks and secret scanning. Commit locally; do n
 Protocol references: [Loki query API](https://grafana.com/docs/loki/latest/reference/loki-http-api/),
 [Kubernetes events](https://kubernetes.io/docs/reference/kubernetes-api/core/event-v1/),
 [Deployment history](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/).
+
+Graph checkpoint: validated catalog DAGs, immutable audited versions (0008), and
+incidents-owned downstream traversal are implemented. Seven graph unit tests and
+five PostgreSQL graph tests passed, including conflict/rollback/mutation guards.
+The regression run passed 217 checks; its one graph test assumed input ordering
+rather than canonical storage ordering and was corrected, then all five graph
+persistence tests passed. Full regression will run again after correlation work.

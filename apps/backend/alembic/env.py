@@ -2,6 +2,7 @@ from alembic import context
 from datapulse.core.config import Settings
 from datapulse.core.database import Base, Database
 from datapulse.modules.audit import models  # noqa: F401
+from datapulse.modules.catalog import models as catalog_models  # noqa: F401
 from datapulse.modules.incidents import models as incident_models  # noqa: F401
 from datapulse.modules.investigation import models as investigation_models  # noqa: F401
 from datapulse.modules.telemetry import (
