@@ -222,3 +222,22 @@ See [the streaming infrastructure guide](STREAMING_INFRASTRUCTURE.md) for the
 Compose-based PostgreSQL/Redpanda/MinIO setup, event generation, same-backend consumer,
 DLQ semantics, API health and persistent-volume lifecycle. The original local
 frontend/backend workflow remains available without these infrastructure services.
+
+## Standalone frontend image (Prompt 07)
+
+The frontend now builds Next.js standalone output. From the repository root:
+
+```sh
+docker build -t nielsen-datapulse-frontend:p07 -f infrastructure/docker/Frontend.Dockerfile .
+```
+
+The image runs as the non-root Node user on port 3000 and includes the traced
+server plus static assets. Node 24 is pinned by digest; `npm ci` uses the existing
+lockfile. The build disables telemetry and bounds its Node heap to 1 GiB. The
+browser API origin defaults to `http://127.0.0.1:18000` through a build argument;
+changing it requires a rebuild and matching backend CORS configuration. Runtime
+environment variables cannot rewrite already-built public browser configuration.
+
+Verification: container production build passed; frontend lint, type checks,
+33 tests and the generated API-contract check passed. Kubernetes startup/readiness
+also passed for this image. No visual layout or browser interaction changed.

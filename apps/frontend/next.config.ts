@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 import { getApiBaseUrl } from "./src/lib/api/config";
 
 const nextConfig: NextConfig = {
+  output: "standalone",
   poweredByHeader: false,
   reactStrictMode: true,
   turbopack: { root: process.cwd() },
