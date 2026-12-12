@@ -30,7 +30,7 @@ Pull requests to `main` run the `Pull Request Validation` workflow:
 - backend Ruff lint and strict mypy
 - frontend formatting, linting, type checking and unit tests
 - dependency review, `npm audit` and Python dependency audit
-- backend and frontend container builds without pushing
+- backend and frontend container builds and image scans without pushing
 - CodeQL and filesystem security scanning
 - Terraform format/init/validate with `-backend=false`
 - Docker Compose deployment configuration validation

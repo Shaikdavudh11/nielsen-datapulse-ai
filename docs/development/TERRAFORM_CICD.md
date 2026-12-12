@@ -17,7 +17,7 @@ The pull request workflow is `.github/workflows/pr-validation.yml`. It validates
 - backend tests, linting and type checking
 - frontend tests, formatting, linting and type checking
 - dependency scanning
-- backend and frontend container builds
+- backend and frontend container builds and image scans
 - CodeQL and filesystem security scanning
 - Terraform and Docker Compose deployment validation
 

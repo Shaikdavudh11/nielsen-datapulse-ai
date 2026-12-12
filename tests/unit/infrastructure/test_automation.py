@@ -60,13 +60,39 @@ def test_pull_request_workflow_enforces_validation_without_deploying() -> None:
         "npm test",
         "npm audit",
         "docker/build-push-action",
+        "scan-type: image",
+        "image-ref: nielsen-datapulse-backend:ci",
+        "image-ref: nielsen-datapulse-frontend:ci",
         "github/codeql-action",
         "terraform -chdir=infrastructure/terraform validate",
         "docker compose -f infrastructure/docker/compose.yaml config --quiet",
     ):
         assert command in workflow
+    assert workflow.count("load: true") == 2
+    assert workflow.count("aquasecurity/trivy-action@0.28.0") >= 3
     assert "terraform apply" not in workflow
     assert "push: true" not in workflow
+
+
+def test_terraform_storage_and_network_hardening_are_explicit() -> None:
+    terraform = read("infrastructure/terraform/main.tf")
+    for expected in (
+        'resource "aws_s3_bucket_versioning" "artifacts"',
+        'status = "Enabled"',
+        'resource "aws_s3_bucket_lifecycle_configuration" "artifacts"',
+        'noncurrent_days = 30',
+        'resource "aws_security_group_rule" "app_to_database"',
+        'resource "aws_security_group_rule" "database_from_app"',
+        'resource "aws_security_group_rule" "app_to_kafka"',
+        'resource "aws_security_group_rule" "kafka_from_app"',
+        "description              = \"PostgreSQL to managed database\"",
+        "security_group_id        = aws_security_group.app.id",
+        "source_security_group_id = aws_security_group.database.id",
+        "description              = \"Kafka-compatible transport to optional MSK\"",
+        "source_security_group_id = aws_security_group.kafka.id",
+        "source_security_group_id = aws_security_group.app.id",
+    ):
+        assert expected in terraform
 
 
 def test_branch_ruleset_requires_prs_and_aggregate_check() -> None:

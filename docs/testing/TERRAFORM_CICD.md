@@ -7,6 +7,8 @@ Verification coverage:
 - Terraform state, plans and real `.tfvars` files remain ignored
 - GitHub Actions define pull request validation jobs for backend, frontend,
   dependencies, containers, security and deployment validation
+- backend and frontend container images are scanned after local CI builds
+- Terraform storage and network hardening controls are asserted offline
 - workflows validate deployments without `terraform apply` or image pushes
 - branch protection ruleset requires the aggregate `Required PR checks` job
 

@@ -18,6 +18,14 @@ def test_lifespan_health_contract_and_openapi() -> None:
             response = client.get(path)
             assert response.status_code == 200
             assert response.headers["cache-control"] == "no-store"
+            assert response.headers["x-content-type-options"] == "nosniff"
+            assert response.headers["referrer-policy"] == "no-referrer"
+            assert response.headers["x-frame-options"] == "DENY"
+            assert (
+                response.headers["permissions-policy"]
+                == "camera=(), microphone=(), geolocation=()"
+            )
+            assert "frame-ancestors 'none'" in response.headers["content-security-policy"]
             UUID(response.headers["x-request-id"])
         body = client.get("/api/v1/health").json()
         assert body["scope"] == "application"

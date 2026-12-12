@@ -109,32 +109,59 @@ resource "aws_security_group" "app" {
     protocol    = "tcp"
     cidr_blocks = ["0.0.0.0/0"]
   }
+
 }
 
 resource "aws_security_group" "database" {
   name        = "${local.name}-database"
   description = "PostgreSQL access from application tasks only"
   vpc_id      = aws_vpc.main.id
-
-  ingress {
-    from_port       = 5432
-    to_port         = 5432
-    protocol        = "tcp"
-    security_groups = [aws_security_group.app.id]
-  }
 }
 
 resource "aws_security_group" "kafka" {
   name        = "${local.name}-kafka"
   description = "Kafka-compatible transport access from application tasks only"
   vpc_id      = aws_vpc.main.id
+}
 
-  ingress {
-    from_port       = 9092
-    to_port         = 9098
-    protocol        = "tcp"
-    security_groups = [aws_security_group.app.id]
-  }
+resource "aws_security_group_rule" "app_to_database" {
+  description              = "PostgreSQL to managed database"
+  type                     = "egress"
+  from_port                = 5432
+  to_port                  = 5432
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.app.id
+  source_security_group_id = aws_security_group.database.id
+}
+
+resource "aws_security_group_rule" "database_from_app" {
+  description              = "PostgreSQL from application tasks"
+  type                     = "ingress"
+  from_port                = 5432
+  to_port                  = 5432
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.database.id
+  source_security_group_id = aws_security_group.app.id
+}
+
+resource "aws_security_group_rule" "app_to_kafka" {
+  description              = "Kafka-compatible transport to optional MSK"
+  type                     = "egress"
+  from_port                = 9092
+  to_port                  = 9098
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.app.id
+  source_security_group_id = aws_security_group.kafka.id
+}
+
+resource "aws_security_group_rule" "kafka_from_app" {
+  description              = "Kafka-compatible transport from application tasks"
+  type                     = "ingress"
+  from_port                = 9092
+  to_port                  = 9098
+  protocol                 = "tcp"
+  security_group_id        = aws_security_group.kafka.id
+  source_security_group_id = aws_security_group.app.id
 }
 
 resource "aws_cloudwatch_log_group" "app" {
@@ -165,6 +192,31 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "artifacts" {
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_versioning" "artifacts" {
+  bucket = aws_s3_bucket.artifacts.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "artifacts" {
+  bucket = aws_s3_bucket.artifacts.id
+
+  rule {
+    id     = "retain-current-and-expire-old-versions"
+    status = "Enabled"
+
+    filter {
+      prefix = ""
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 30
     }
   }
 }
