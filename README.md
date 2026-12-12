@@ -18,7 +18,12 @@ one FastAPI backend with validated configuration, structured logs, versioned
 health endpoints, and a live connection monitor. Automated tests cover both
 applications and their browser integration.
 
-Health currently describes the application process only. Database persistence,
+The database foundation adds PostgreSQL connection management, Alembic migrations,
+an independent database probe, and internal append-only audit persistence. See the
+[domain map](specs/architecture/DOMAIN_MODULES.md) and
+[database verification](docs/testing/DATABASE_FOUNDATION.md).
+
+The dashboard health indicator describes the application process only. Business persistence,
 pipeline monitoring, AI investigation, remediation, infrastructure provisioning,
 and CI remain later specified work. No pipeline metrics are simulated.
 

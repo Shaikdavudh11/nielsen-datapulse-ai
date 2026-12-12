@@ -191,3 +191,27 @@ failed transactions are not automatically replayed. Shutdown disposes the pool.
 
 The existing UI does not consume the separate database probe yet. A green
 application indicator must not be read as database readiness.
+
+### PostgreSQL integration tests and audit ownership
+
+Provision a disposable PostgreSQL database whose name starts with `datapulse_test_`.
+Set `DATAPULSE_TEST_DATABASE_URL` to its psycopg URL and explicitly set
+`DATAPULSE_ALLOW_TEST_RESET=1`, then run `uv run pytest` from `apps/backend`.
+These tests downgrade to base and recreate the schema, deleting test data. They
+refuse other database names. Without the test URL, eight PostgreSQL tests skip;
+a passing unit-only run is not database verification. Never point them at a
+persistent development, shared, or production database.
+
+`datapulse.modules.audit.public` exposes immutable `AuditCreate`/`AuditEvent` DTOs
+and `AuditService`/`AuditStore`. At the composition/workflow boundary, create an
+`AuditRepository(session)` and pass it into `AuditService`. Wrap related operations
+in `Database.transaction()`; services flush but do not commit. Audit failure must
+abort the workflow. Services use typed records, not cross-module ORM instances.
+
+The current table stores identifiers and action keys only, not arbitrary payloads
+or secrets. PostgreSQL rejects UPDATE, DELETE and TRUNCATE through a trigger.
+There are no public audit routes yet: identity and authorised queries are later
+features. Runtime roles need SELECT/INSERT on `audit_logs` and SELECT on
+`alembic_version`; DDL ownership belongs to the migration role. PostgreSQL owners
+can disable triggers, so this is append-only application storage, not tamper-proof
+forensics. Read `specs/architecture/DOMAIN_MODULES.md` for deferred entity gates.

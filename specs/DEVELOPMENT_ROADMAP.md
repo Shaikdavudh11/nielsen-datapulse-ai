@@ -8,7 +8,10 @@ Progress after Prompt 03: P1 specifications are committed. The Next.js/FastAPI
 application foundation, live health integration, dependency lockfiles, and local
 tests are implemented under [feature 003](features/003-application-foundation.md).
 This completes only that specified subset of P2. PostgreSQL, SQLAlchemy/Alembic,
-Compose, and CI remain unimplemented; the whole P2 exit gate is not yet satisfied.
+Compose, and CI remained unimplemented at that point. Prompt 04 adds PostgreSQL,
+SQLAlchemy/Alembic, audit persistence, and module boundary checks under
+[feature 004](features/004-database-domain-foundation.md). Compose and CI still
+remain; the whole P2 exit gate is not yet satisfied.
 
 ## Delivery rules
 

@@ -1,7 +1,8 @@
 import pytest
+from pydantic import ValidationError
+
 from datapulse.core.config import Settings
 from datapulse.main import create_app
-from pydantic import ValidationError
 
 
 @pytest.mark.parametrize(
@@ -29,9 +30,7 @@ def test_invalid_cors_origins_are_rejected(origin: str) -> None:
 def test_production_requires_https_and_hides_docs() -> None:
     with pytest.raises(ValidationError):
         Settings(environment="production")
-    settings = Settings(
-        environment="production", cors_origins=["https://app.example.com"]
-    )
+    settings = Settings(environment="production", cors_origins=["https://app.example.com"])
     assert settings.expose_docs is False
 
 
@@ -48,9 +47,7 @@ def test_settings_read_and_validate_environment(
         Settings()
 
 
-@pytest.mark.parametrize(
-    "value", ['["https://user:secret-canary@example.com"]', "secret-canary"]
-)
+@pytest.mark.parametrize("value", ['["https://user:secret-canary@example.com"]', "secret-canary"])
 def test_startup_configuration_errors_do_not_echo_values(
     monkeypatch: pytest.MonkeyPatch, value: str
 ) -> None:

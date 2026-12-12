@@ -9,6 +9,8 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from datapulse.core.config import Settings
 
+SCHEMA_REVISION = "0002"
+
 
 class Base(DeclarativeBase):
     metadata = MetaData(
@@ -54,7 +56,7 @@ class Database:
             revision = connection.execute(
                 text("SELECT version_num FROM alembic_version")
             ).scalar_one()
-            if revision != "0001":
+            if revision != SCHEMA_REVISION:
                 raise SQLAlchemyError("Database schema revision mismatch")
 
     def close(self) -> None:

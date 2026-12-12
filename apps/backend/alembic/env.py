@@ -1,6 +1,7 @@
 from alembic import context
 from datapulse.core.config import Settings
 from datapulse.core.database import Base, Database
+from datapulse.modules.audit import models  # noqa: F401
 
 settings = Settings()
 if settings.database_url is None:

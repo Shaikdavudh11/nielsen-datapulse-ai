@@ -3,11 +3,12 @@ from datetime import datetime
 from uuid import UUID, uuid4
 
 import pytest
+from fastapi.testclient import TestClient
+
 from datapulse.api.dependencies import get_application_state
 from datapulse.core.config import Settings
 from datapulse.main import create_app
 from datapulse.modules.health.service import ApplicationState
-from fastapi.testclient import TestClient
 
 
 def test_lifespan_health_contract_and_openapi() -> None:
@@ -39,9 +40,7 @@ def test_lifespan_health_contract_and_openapi() -> None:
 
 def test_readiness_failure_does_not_change_liveness() -> None:
     app = create_app(Settings(environment="test"))
-    app.dependency_overrides[get_application_state] = lambda: ApplicationState(
-        ready=False
-    )
+    app.dependency_overrides[get_application_state] = lambda: ApplicationState(ready=False)
     with TestClient(app) as client:
         assert client.get("/health/live").status_code == 200
         for path in ("/health/ready", "/api/v1/health"):
@@ -59,13 +58,9 @@ def test_readiness_failure_does_not_change_liveness() -> None:
         ("GET", "/api/v1/health?secret-canary=value", 422, "validation_error"),
     ],
 )
-def test_consistent_safe_error_contract(
-    method: str, path: str, status: int, code: str
-) -> None:
+def test_consistent_safe_error_contract(method: str, path: str, status: int, code: str) -> None:
     with TestClient(create_app(Settings(environment="test"))) as client:
-        response = client.request(
-            method, path, headers={"Origin": "http://localhost:3000"}
-        )
+        response = client.request(method, path, headers={"Origin": "http://localhost:3000"})
     assert response.status_code == status
     assert response.json()["error"]["code"] == code
     assert response.json()["error"]["request_id"] == response.headers["x-request-id"]
@@ -79,9 +74,7 @@ def test_request_id_propagation_and_validation() -> None:
         request_id = str(uuid4())
         response = client.get("/api/v1/health", headers={"X-Request-ID": request_id})
         assert response.headers["x-request-id"] == request_id
-        response = client.get(
-            "/api/v1/health", headers={"X-Request-ID": "secret-canary"}
-        )
+        response = client.get("/api/v1/health", headers={"X-Request-ID": "secret-canary"})
         assert response.status_code == 422
         UUID(response.headers["x-request-id"])
         assert "secret-canary" not in response.text
@@ -136,16 +129,12 @@ def test_cors_preflight_and_unapproved_origin() -> None:
         assert response.status_code == 400
         assert response.json()["error"]["code"] == "cors_not_allowed"
         assert "access-control-allow-origin" not in response.headers
-        response = client.get(
-            "/api/v1/health", headers={"Origin": "https://unapproved.example"}
-        )
+        response = client.get("/api/v1/health", headers={"Origin": "https://unapproved.example"})
         assert "access-control-allow-origin" not in response.headers
 
 
 def test_production_documentation_is_disabled() -> None:
-    app = create_app(
-        Settings(environment="production", cors_origins=["https://app.example.com"])
-    )
+    app = create_app(Settings(environment="production", cors_origins=["https://app.example.com"]))
     with TestClient(app) as client:
         for path in ("/docs", "/redoc", "/openapi.json"):
             assert client.get(path).status_code == 404
