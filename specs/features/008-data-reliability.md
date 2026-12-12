@@ -87,3 +87,7 @@ healthy recovery through the real persistence workflow. Existing backend tests,
 static typing, module boundaries and secret scanning must pass. Report actual
 results; keep all commits local and do not start resource-heavy Kubernetes workloads
 for database-only verification.
+
+First implementation checkpoint: all eight pure rules and central
+`DATAPULSE_RELIABILITY` JSON policy validation are implemented. The 23 focused unit
+tests, Ruff and strict mypy passed. Persistence and live-source collection follow.

@@ -7,6 +7,8 @@ from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
+from datapulse.core.reliability_config import ReliabilityPolicy
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -17,6 +19,7 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     docs_enabled: bool | None = None
+    reliability: ReliabilityPolicy = Field(default_factory=ReliabilityPolicy)
     metrics_enabled: bool = False
     otlp_logs_endpoint: str | None = None
     kafka_bootstrap_servers: str | None = None
