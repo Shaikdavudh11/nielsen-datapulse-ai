@@ -17,6 +17,7 @@ from datapulse.modules.investigation.contracts import (
     ProviderTurn,
 )
 from datapulse.modules.investigation.findings import eligible_hypotheses, findings_for
+from datapulse.modules.telemetry.public import evaluate
 
 
 class EvidenceSource(Protocol):
@@ -103,6 +104,10 @@ class DataOpsOrchestrator:
             evidence.append(item)
             if item.status in {"unavailable", "stale"}:
                 limitations.append(f"{name}:{item.reason}")
+            elif name == "pipeline" and item.data.snapshot:
+                for result in evaluate(item.data.snapshot, self.policy):
+                    if result.rule != "consumer_lag" and result.status == "unknown":
+                        limitations.append(f"pipeline:unknown:{result.rule}")
 
         try:
             for capability in intent:

@@ -122,3 +122,10 @@ are implemented. All 193 backend tests passed against disposable PostgreSQL;
 Ruff and strict mypy passed. Network responses were simulated for adapter tests;
 no model or Kubernetes API request was made. Reports mark usage incomplete when a
 provider fails, rather than claiming an unknown failed call cost zero tokens.
+
+Persistence checkpoint: migration 0007, immutable finalized investigations, atomic
+start/finish audit and the ask/show/list CLI are implemented. All 202 backend tests
+passed with real disposable PostgreSQL, including migration round-trips, actual
+incident questions, evidence citations, stale data, audit rollback and history
+protection. Unknown pipeline measurements are explicit report limitations. The
+[operator guide](../../docs/development/AI_INVESTIGATION.md) documents local use.

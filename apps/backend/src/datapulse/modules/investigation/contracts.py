@@ -142,3 +142,17 @@ class InvestigationReport(StrictModel):
     input_tokens: int
     output_tokens: int
     usage_complete: bool
+
+
+class InvestigationRun(StrictModel):
+    model_config = ConfigDict(extra="forbid", frozen=True, from_attributes=True)
+    id: UUID
+    incident_id: UUID
+    state: Literal["running", "completed", "partial"]
+    question_sha256: str
+    intent: list[Capability]
+    provider: Literal["offline", "openai"]
+    created_at: AwareDatetime
+    finished_at: AwareDatetime | None
+    configuration: dict[str, Any]
+    report: InvestigationReport | None
