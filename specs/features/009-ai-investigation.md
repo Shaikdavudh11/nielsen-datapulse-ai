@@ -110,3 +110,8 @@ Official protocol references consulted for implementation:
 [OpenAI function calling](https://developers.openai.com/api/docs/guides/function-calling),
 [structured outputs](https://developers.openai.com/api/docs/guides/structured-outputs),
 [Kubernetes RBAC](https://kubernetes.io/docs/reference/access-authn-authz/rbac/).
+
+Core checkpoint: typed evidence/results, all four logical capability routes,
+server-rendered facts, hypothesis prerequisites and bounded provider-neutral tool
+orchestration are implemented. Eleven focused unit/security tests, Ruff and strict
+mypy passed. Adapter/persistence verification follows; no live model call was made.

@@ -7,6 +7,7 @@ from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy.engine import make_url
 
+from datapulse.core.investigation_config import InvestigationConfig
 from datapulse.core.reliability_config import ReliabilityPolicy
 
 
@@ -19,6 +20,8 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     docs_enabled: bool | None = None
+    investigation: InvestigationConfig = Field(default_factory=InvestigationConfig)
+    openai_api_key: SecretStr | None = None
     reliability: ReliabilityPolicy = Field(default_factory=ReliabilityPolicy)
     metrics_enabled: bool = False
     otlp_logs_endpoint: str | None = None
@@ -92,6 +95,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_environment(self) -> Self:
+        if self.investigation.provider == "openai" and not self.openai_api_key:
+            raise ValueError("Live investigation requires DATAPULSE_OPENAI_API_KEY")
         if self.environment == "production" and (
             not self.cors_origins
             or any(not origin.startswith("https://") for origin in self.cors_origins)
