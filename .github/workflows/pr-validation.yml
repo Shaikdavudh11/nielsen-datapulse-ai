@@ -78,7 +78,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: uvx pip-audit --requirement <(uv export --project apps/backend --format requirements-txt --no-dev)
+      - run: uvx pip-audit --requirement <(uv export --project apps/backend --format requirements-txt --no-dev --no-emit-project --no-hashes --frozen)
         shell: bash
 
   container-builds:
@@ -99,7 +99,7 @@ jobs:
           tags: nielsen-datapulse-backend:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: nielsen-datapulse-backend:ci
@@ -116,7 +116,7 @@ jobs:
           build-args: NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:18000
           cache-from: type=gha
           cache-to: type=gha,mode=max
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: nielsen-datapulse-frontend:ci
@@ -136,7 +136,7 @@ jobs:
         with:
           languages: python,javascript-typescript
       - uses: github/codeql-action/analyze@v4
-      - uses: aquasecurity/trivy-action@0.28.0
+      - uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
@@ -155,7 +155,8 @@ jobs:
       - run: terraform -chdir=infrastructure/terraform fmt -check -recursive
       - run: terraform -chdir=infrastructure/terraform init -backend=false
       - run: terraform -chdir=infrastructure/terraform validate
-      - run: docker compose -f infrastructure/docker/compose.yaml config --quiet
+      - run: python3 scripts/local_stack.py init
+      - run: docker compose --env-file .local/compose.env -f infrastructure/docker/compose.yaml config --quiet
 
   required-checks:
     name: Required PR checks
