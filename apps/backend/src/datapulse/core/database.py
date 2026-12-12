@@ -9,7 +9,7 @@ from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from datapulse.core.config import Settings
 
-SCHEMA_REVISION = "0002"
+SCHEMA_REVISION = "0003"
 
 
 class Base(DeclarativeBase):
@@ -38,7 +38,7 @@ class Database:
             hide_parameters=True,
             connect_args={
                 "connect_timeout": 3,
-                "options": "-c statement_timeout=5000 -c lock_timeout=2000",
+                "options": "-c statement_timeout=5000 -c lock_timeout=2000 -c timezone=UTC",
             },
         )
         self.sessions = sessionmaker(self.engine, expire_on_commit=False)

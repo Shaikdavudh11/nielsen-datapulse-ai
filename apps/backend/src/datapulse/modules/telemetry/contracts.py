@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
 
 TOPIC = "datapulse.audience.v1"
 DLQ_TOPIC = "datapulse.audience.dlq.v1"
@@ -16,8 +16,22 @@ class AudienceEvent(BaseModel):
     content_id: str = Field(pattern=r"^synthetic-content-[0-9]{1,6}$")
     event_type: Literal["play", "pause", "complete"]
     event_timestamp: AwareDatetime
-    schema_version: Literal[1] = 1
-    synthetic: Literal[True] = True
+    schema_version: Literal[1]
+    synthetic: Literal[True]
+
+    @field_validator("schema_version", mode="before")
+    @classmethod
+    def integer_version(cls, value: object) -> object:
+        if type(value) is not int:
+            raise ValueError("Schema version must be an integer")
+        return value
+
+    @field_validator("synthetic", mode="before")
+    @classmethod
+    def boolean_marker(cls, value: object) -> object:
+        if value is not True:
+            raise ValueError("Only explicitly synthetic events are supported")
+        return value
 
 
 class ProcessedEvent(AudienceEvent):
@@ -43,3 +57,7 @@ class ConsumerHealth(BaseModel):
     lag: int | None = None
     processed: int = 0
     rejected: int = 0
+
+
+class EventConflict(Exception):
+    pass

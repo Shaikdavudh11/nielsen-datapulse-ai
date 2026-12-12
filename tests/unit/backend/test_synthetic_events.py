@@ -24,6 +24,8 @@ def test_rejects_private_or_unknown_payloads() -> None:
     event = generate_events(1, 1, datetime.now(UTC))[0].model_dump()
     for change in [
         {"schema_version": 2},
+        {"schema_version": True},
+        {"synthetic": 1},
         {"synthetic": False},
         {"email": "private"},
         {"event_timestamp": datetime(2026, 1, 1)},
@@ -31,3 +33,12 @@ def test_rejects_private_or_unknown_payloads() -> None:
     ]:
         with pytest.raises(ValidationError):
             AudienceEvent.model_validate(event | change)
+
+
+def test_version_and_synthetic_marker_are_required():
+    event = generate_events(1, 1, datetime.now(UTC))[0].model_dump()
+    for field in ["schema_version", "synthetic"]:
+        missing = dict(event)
+        del missing[field]
+        with pytest.raises(ValidationError):
+            AudienceEvent.model_validate(missing)

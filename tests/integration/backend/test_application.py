@@ -27,6 +27,7 @@ def test_lifespan_health_contract_and_openapi() -> None:
         schema = client.get("/openapi.json").json()
         assert set(schema["paths"]) == {
             "/health/database",
+            "/health/consumer",
             "/health/live",
             "/health/ready",
             "/api/v1/health",

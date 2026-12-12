@@ -1,0 +1,39 @@
+from io import BytesIO
+
+from minio import Minio
+from urllib3 import PoolManager, Retry, Timeout
+
+from datapulse.core.config import Settings
+
+
+class ObjectStore:
+    def __init__(self, settings: Settings) -> None:
+        if (
+            not settings.object_endpoint
+            or not settings.object_access_key
+            or not settings.object_secret_key
+        ):
+            raise ValueError("Object storage configuration is required")
+        self.bucket = settings.object_bucket
+        self.client = Minio(
+            settings.object_endpoint,
+            access_key=settings.object_access_key.get_secret_value(),
+            secret_key=settings.object_secret_key.get_secret_value(),
+            secure=settings.object_secure,
+            http_client=PoolManager(
+                timeout=Timeout(connect=3, read=5), retries=Retry(total=0), maxsize=4
+            ),
+        )
+
+    def put(self, key: str, data: bytes) -> None:
+        self.client.put_object(
+            self.bucket, key, BytesIO(data), len(data), content_type="application/json"
+        )
+
+    def get(self, key: str) -> bytes:
+        response = self.client.get_object(self.bucket, key)
+        try:
+            return response.read()
+        finally:
+            response.close()
+            response.release_conn()

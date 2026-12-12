@@ -116,3 +116,38 @@ def test_downgrade_upgrade_cycle(database):
     command.upgrade(config, "head")
     command.check(config)
     db.check()
+
+
+def test_streaming_receipt_replay_and_conflict(database):
+    from datetime import UTC, datetime
+
+    from datapulse.modules.simulation.public import generate_events
+    from datapulse.modules.telemetry.contracts import EventConflict
+    from datapulse.modules.telemetry.repository import TelemetryRepository
+
+    db, _, _ = database
+    repo = TelemetryRepository(db)
+    event = generate_events(1, 44, datetime.now(UTC))[0]
+    first = repo.reserve(event)
+    assert repo.reserve(event) == first
+    repo.mark_stored(event)
+    assert repo.reserve(event) == first
+    with pytest.raises(EventConflict):
+        repo.reserve(event.model_copy(update={"content_id": "synthetic-content-555"}))
+
+
+def test_consumer_health_requires_fresh_assigned_heartbeat(database):
+    from datapulse.modules.telemetry.repository import TelemetryRepository
+
+    db, _, _ = database
+    repo = TelemetryRepository(db)
+    assert repo.health("test-group").status == "unavailable"
+    repo.heartbeat("test-group", "running", 3, 0, 5, 1)
+    assert repo.health("test-group").status == "ok"
+    with db.transaction() as session:
+        session.execute(
+            text("UPDATE telemetry_consumers SET heartbeat_at=now()-interval '31 seconds'")
+        )
+    assert repo.health("test-group").status == "unavailable"
+    repo.heartbeat("test-group", "running", 0, None, 5, 1)
+    assert repo.health("test-group").status == "unavailable"

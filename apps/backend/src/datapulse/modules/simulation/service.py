@@ -11,6 +11,8 @@ def generate_events(count: int, seed: int, start: datetime) -> list[AudienceEven
     random = Random(seed)
     return [
         AudienceEvent(
+            schema_version=1,
+            synthetic=True,
             event_id=uuid5(NAMESPACE_URL, f"datapulse:{seed}:{start.isoformat()}:{index}"),
             source_id=f"synthetic-source-{random.randrange(4)}",
             content_id=f"synthetic-content-{random.randrange(100)}",

@@ -28,6 +28,7 @@ from datapulse.core.middleware import (
     SafeErrorsMiddleware,
 )
 from datapulse.modules.health.service import ApplicationState
+from datapulse.modules.telemetry.repository import TelemetryRepository
 
 logger = logging.getLogger("datapulse.lifecycle")
 
@@ -45,6 +46,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.database = Database(settings) if settings.database_url else None
+        app.state.consumer_health = (
+            (lambda: TelemetryRepository(app.state.database).health(settings.kafka_group))
+            if app.state.database
+            else None
+        )
         state.ready = True
         logger.info("application.started")
         try:
