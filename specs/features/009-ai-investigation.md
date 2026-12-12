@@ -115,3 +115,10 @@ Core checkpoint: typed evidence/results, all four logical capability routes,
 server-rendered facts, hypothesis prerequisites and bounded provider-neutral tool
 orchestration are implemented. Eleven focused unit/security tests, Ruff and strict
 mypy passed. Adapter/persistence verification follows; no live model call was made.
+
+Adapter checkpoint: controlled incident/telemetry reads, optional fixed-endpoint
+OpenAI Responses and namespace-scoped Kubernetes adapters, plus opt-in reader RBAC
+are implemented. All 193 backend tests passed against disposable PostgreSQL;
+Ruff and strict mypy passed. Network responses were simulated for adapter tests;
+no model or Kubernetes API request was made. Reports mark usage incomplete when a
+provider fails, rather than claiming an unknown failed call cost zero tokens.

@@ -174,4 +174,5 @@ class DataOpsOrchestrator:
             tool_trace=trace,
             input_tokens=inputs,
             output_tokens=outputs,
+            usage_complete=self.provider is None or mode == "model_assisted",
         )

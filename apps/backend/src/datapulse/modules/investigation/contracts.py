@@ -141,3 +141,4 @@ class InvestigationReport(StrictModel):
     tool_trace: list[Capability]
     input_tokens: int
     output_tokens: int
+    usage_complete: bool

@@ -14,6 +14,9 @@ class IncidentRepository:
     def __init__(self, session: Session) -> None:
         self.session = session
 
+    def get(self, incident_id: UUID) -> Incident | None:
+        return self.session.get(Incident, incident_id)
+
     def lock(self, fingerprint: str) -> None:
         key = int.from_bytes(bytes.fromhex(fingerprint)[:8], signed=True)
         self.session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": key})
