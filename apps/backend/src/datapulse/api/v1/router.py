@@ -6,11 +6,17 @@ from pydantic import BaseModel, ConfigDict
 
 from datapulse.api.dependencies import HealthDependency
 from datapulse.api.v1.platform import router as platform_router
+from datapulse.api.v1.platform_investigations import router as platform_investigations_router
+from datapulse.api.v1.platform_pipelines import router as platform_pipelines_router
+from datapulse.api.v1.platform_remediation import router as platform_remediation_router
 from datapulse.core.errors import ERROR_RESPONSES
 from datapulse.modules.health.contracts import HealthResponse
 
 router = APIRouter(prefix="/api/v1", responses=ERROR_RESPONSES)
 router.include_router(platform_router)
+router.include_router(platform_pipelines_router)
+router.include_router(platform_investigations_router)
+router.include_router(platform_remediation_router)
 
 
 class HealthQuery(BaseModel):

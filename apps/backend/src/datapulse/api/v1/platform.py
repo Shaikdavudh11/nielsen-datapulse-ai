@@ -1,52 +1,47 @@
-from datetime import UTC, datetime, timedelta
+"""Core platform overview, reporting, failure evaluation, system, and architecture endpoints."""
+
+from datetime import UTC, datetime
+from importlib.metadata import version
 from typing import Literal
-from uuid import UUID
 
-from fastapi import APIRouter, Response
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from fastapi import APIRouter, Request, Response
+from pydantic import AwareDatetime
 
-from datapulse.core.reliability_config import ReliabilityPolicy
-from datapulse.core.root_cause_config import RootCausePolicy
-from datapulse.modules.catalog.public import default_graph
-from datapulse.modules.failure_testing.public import EvaluationReport, run_failure_evaluation
-from datapulse.modules.investigation.public import RootCauseAnalysis, correlate
-from datapulse.modules.remediation.public import (
-    ActionCommand,
-    RecoveryCheck,
-    RecoveryVerification,
-    evaluate_policy,
+from datapulse.api.v1.platform_common import (
+    RemediationScenario,
+    StrictModel,
+    build_all_reports,
+    build_analysis,
+    build_remediation_scenarios,
+    build_snapshot,
 )
+from datapulse.core.config import Settings
+from datapulse.core.reliability_config import ReliabilityPolicy
+from datapulse.modules.failure_testing.public import (
+    EvaluationReport,
+    export_report,
+    run_failure_evaluation,
+)
+from datapulse.modules.investigation.public import RootCauseAnalysis
 from datapulse.modules.reporting.public import (
+    CostFinding,
+    CostSnapshot,
     ReportBundle,
     ReportingService,
+    analyse_costs,
     simulated_cost_snapshot,
 )
-from datapulse.modules.telemetry.public import (
-    KINDS,
-    Coverage,
-    ReliabilitySnapshot,
-    RuleResult,
-    Signal,
-    SignalBundle,
-    evaluate,
-)
+from datapulse.modules.telemetry.public import ReliabilitySnapshot, RuleResult, evaluate
 
 router = APIRouter(prefix="/platform", tags=["platform"])
 
-DEMO_GROUP = "platform-demo"
-DEMO_JOB_ID = UUID("00000000-0000-0000-0000-000000000777")
-DEMO_INCIDENT_ID = UUID("00000000-0000-0000-0000-000000000111")
-
-
-class StrictModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", frozen=True, allow_inf_nan=False)
-
 
 class CapabilitySummary(StrictModel):
-    key: str = Field(min_length=1, max_length=80, pattern=r"^[a-z0-9_.:-]+$")
-    label: str = Field(min_length=1, max_length=120)
+    key: str
+    label: str
     status: Literal["implemented", "guarded", "simulated", "observed"]
-    detail: str = Field(min_length=1, max_length=280)
+    detail: str
+    route: str
 
 
 class PipelineSummary(StrictModel):
@@ -68,19 +63,6 @@ class IncidentSummary(StrictModel):
     rules: tuple[str, ...]
     downstream_components: tuple[str, ...]
     analysis: RootCauseAnalysis
-
-
-class RemediationScenario(StrictModel):
-    name: str
-    state: Literal["blocked", "verified", "verification_failed", "failed"]
-    action: str
-    target: str
-    requires_approval: bool
-    disruptive: bool
-    api_response_ok: bool
-    recovery_verified: bool
-    checks: tuple[RecoveryCheck, ...]
-    guardrail: str
 
 
 class ReportSummary(StrictModel):
@@ -115,6 +97,54 @@ class PlatformOverviewResponse(StrictModel):
     failure_evaluation: FailureEvaluationSummary
 
 
+class PlatformReportsDetailResponse(StrictModel):
+    generated_at: AwareDatetime
+    bundle: ReportBundle
+    cost_snapshot: CostSnapshot
+    cost_findings: tuple[CostFinding, ...]
+    bundle_markdown: str
+    report_markdown: dict[str, str]
+
+
+class MarkdownExportResponse(StrictModel):
+    generated_at: AwareDatetime
+    format: Literal["markdown"] = "markdown"
+    content: str
+
+
+class SystemProbeView(StrictModel):
+    name: str
+    status: Literal["ok", "not_configured", "unavailable"]
+    detail: str
+
+
+class SystemPostureResponse(StrictModel):
+    checked_at: AwareDatetime
+    service: str
+    version: str
+    environment: str
+    metrics_enabled: bool
+    otlp_configured: bool
+    kafka_group: str
+    cors_origins: tuple[str, ...]
+    probes: tuple[SystemProbeView, ...]
+
+
+class ArchitectureLayerItem(StrictModel):
+    name: str
+    status: Literal["implemented", "blueprint", "guarded"]
+    summary: str
+    highlights: tuple[str, ...]
+
+
+class ArchitectureInventoryResponse(StrictModel):
+    generated_at: AwareDatetime
+    architecture_style: str
+    security_controls: tuple[ArchitectureLayerItem, ...]
+    observability_kubernetes: tuple[ArchitectureLayerItem, ...]
+    terraform_cicd: tuple[ArchitectureLayerItem, ...]
+
+
 @router.get(
     "/overview",
     response_model=PlatformOverviewResponse,
@@ -123,10 +153,10 @@ class PlatformOverviewResponse(StrictModel):
 async def get_platform_overview(response: Response) -> PlatformOverviewResponse:
     response.headers["Cache-Control"] = "no-store"
     generated_at = datetime.now(UTC)
-    snapshot = _snapshot(generated_at)
+    snapshot = build_snapshot(generated_at)
     rule_results = tuple(evaluate(snapshot, ReliabilityPolicy()))
-    analysis = _analysis(snapshot, generated_at)
-    reports = _reports(snapshot, list(rule_results), generated_at)
+    analysis = build_analysis(snapshot, generated_at)
+    reports = build_all_reports(snapshot, list(rule_results), analysis, generated_at)
     failure = run_failure_evaluation()
     return PlatformOverviewResponse(
         generated_at=generated_at,
@@ -138,7 +168,7 @@ async def get_platform_overview(response: Response) -> PlatformOverviewResponse:
         capabilities=_capabilities(),
         pipeline=_pipeline(snapshot, rule_results),
         incidents=_incidents(rule_results, analysis),
-        remediation=_remediation(generated_at),
+        remediation=build_remediation_scenarios(generated_at),
         reports=_report_summary(reports),
         failure_evaluation=_failure_summary(failure),
     )
@@ -152,8 +182,35 @@ async def get_platform_overview(response: Response) -> PlatformOverviewResponse:
 async def get_platform_reports(response: Response) -> ReportBundle:
     response.headers["Cache-Control"] = "no-store"
     now = datetime.now(UTC)
-    snapshot = _snapshot(now)
-    return _reports(snapshot, list(evaluate(snapshot, ReliabilityPolicy())), now)
+    snapshot = build_snapshot(now)
+    rules = list(evaluate(snapshot, ReliabilityPolicy()))
+    return build_all_reports(snapshot, rules, build_analysis(snapshot, now), now)
+
+
+@router.get(
+    "/reports/detail",
+    response_model=PlatformReportsDetailResponse,
+    operation_id="get_platform_reports_detail",
+)
+async def get_platform_reports_detail(response: Response) -> PlatformReportsDetailResponse:
+    response.headers["Cache-Control"] = "no-store"
+    now = datetime.now(UTC)
+    snapshot = build_snapshot(now)
+    rules = list(evaluate(snapshot, ReliabilityPolicy()))
+    bundle = build_all_reports(snapshot, rules, build_analysis(snapshot, now), now)
+    cost_snapshot = simulated_cost_snapshot(now)
+    cost_findings = analyse_costs(cost_snapshot)
+    service = ReportingService()
+    return PlatformReportsDetailResponse(
+        generated_at=now,
+        bundle=bundle,
+        cost_snapshot=cost_snapshot,
+        cost_findings=cost_findings,
+        bundle_markdown=service.export(bundle, "markdown"),
+        report_markdown={
+            str(report.report_id): service.export(report, "markdown") for report in bundle.reports
+        },
+    )
 
 
 @router.get(
@@ -166,96 +223,197 @@ async def get_failure_evaluation(response: Response) -> EvaluationReport:
     return run_failure_evaluation()
 
 
-def _snapshot(now: datetime) -> ReliabilitySnapshot:
-    return ReliabilitySnapshot(
-        observed_at=now,
-        group=DEMO_GROUP,
-        job_id=DEMO_JOB_ID,
-        coverage_start=now - timedelta(minutes=10),
-        heartbeat_at=now - timedelta(seconds=30),
-        consumer_running=True,
-        lag=1260,
-        last_processed_at=now - timedelta(seconds=420),
-        failed=True,
-        schema_drift=1,
-        duplicates=7,
-        missing=18,
-        stored_in_window=42,
-        completeness=0.91,
+@router.get(
+    "/failure-evaluation/export",
+    response_model=MarkdownExportResponse,
+    operation_id="export_failure_evaluation_markdown",
+)
+async def export_failure_evaluation_markdown(response: Response) -> MarkdownExportResponse:
+    response.headers["Cache-Control"] = "no-store"
+    report = run_failure_evaluation()
+    return MarkdownExportResponse(
+        generated_at=datetime.now(UTC),
+        content=export_report(report, "markdown"),
     )
 
 
-def _analysis(snapshot: ReliabilitySnapshot, now: datetime) -> RootCauseAnalysis:
-    bundle = SignalBundle(
-        signals=(
-            Signal(
-                kind="kafka_status",
-                component="consumer",
-                code="lag_high",
-                observed_at=now - timedelta(seconds=180),
-                collected_at=now,
-                value=float(snapshot.lag or 0),
-                threshold=1000.0,
-                unit="records",
-                group=DEMO_GROUP,
-                job_id=DEMO_JOB_ID,
-                reference="demo:kafka-lag",
-                origin="simulation",
-            ),
-            Signal(
-                kind="etl_history",
-                component="etl",
-                code="schema_rejected",
-                observed_at=now - timedelta(seconds=120),
-                collected_at=now,
-                group=DEMO_GROUP,
-                job_id=DEMO_JOB_ID,
-                reference="demo:schema-rejected",
-                origin="simulation",
-            ),
-            Signal(
-                kind="metric",
-                component="dataset",
-                code="dataset_incomplete",
-                observed_at=now - timedelta(seconds=90),
-                collected_at=now,
-                value=snapshot.completeness,
-                threshold=1.0,
-                unit="ratio",
-                group=DEMO_GROUP,
-                job_id=DEMO_JOB_ID,
-                reference="demo:dataset-incomplete",
-                origin="simulation",
+@router.get(
+    "/system",
+    response_model=SystemPostureResponse,
+    operation_id="get_platform_system",
+)
+async def get_platform_system(request: Request, response: Response) -> SystemPostureResponse:
+    response.headers["Cache-Control"] = "no-store"
+    now = datetime.now(UTC)
+    settings: Settings = request.app.state.settings
+    database = getattr(request.app.state, "database", None)
+    db_probe = SystemProbeView(
+        name="database",
+        status="not_configured",
+        detail="DATAPULSE_DATABASE_URL is not configured in this standalone session.",
+    )
+    if database is not None:
+        try:
+            database.check()
+            db_probe = SystemProbeView(
+                name="database",
+                status="ok",
+                detail="PostgreSQL connection and Alembic migration revision verified.",
+            )
+        except Exception:
+            db_probe = SystemProbeView(
+                name="database",
+                status="unavailable",
+                detail="Configured PostgreSQL database failed connectivity or revision check.",
+            )
+
+    consumer_query = getattr(request.app.state, "consumer_health", None)
+    consumer_probe = SystemProbeView(
+        name="consumer",
+        status="not_configured",
+        detail="Consumer health probe requires configured database and stream consumer.",
+    )
+    if consumer_query is not None:
+        try:
+            health = consumer_query()
+            consumer_probe = SystemProbeView(
+                name="consumer",
+                status="ok" if health.status == "ok" else "unavailable",
+                detail=(
+                    f"Group {health.group_id}: lag={health.lag}, "
+                    f"processed={health.processed}, rejected={health.rejected}"
+                ),
+            )
+        except Exception:
+            consumer_probe = SystemProbeView(
+                name="consumer",
+                status="unavailable",
+                detail="Consumer monitoring query failed.",
+            )
+
+    probes = (
+        SystemProbeView(
+            name="application",
+            status="ok" if request.app.state.lifecycle.ready else "unavailable",
+            detail="FastAPI modular monolith process readiness.",
+        ),
+        db_probe,
+        consumer_probe,
+        SystemProbeView(
+            name="observability",
+            status="ok" if settings.metrics_enabled else "not_configured",
+            detail=(
+                "Prometheus /metrics endpoint enabled"
+                if settings.metrics_enabled
+                else "Metrics endpoint disabled by default in local development."
             ),
         ),
-        coverage=tuple(
-            Coverage(kind=kind, status="available", reason="collected") for kind in KINDS
+    )
+    return SystemPostureResponse(
+        checked_at=now,
+        service="Nielsen DataPulse API",
+        version=version("nielsen-datapulse-backend"),
+        environment=settings.environment,
+        metrics_enabled=settings.metrics_enabled,
+        otlp_configured=settings.otlp_logs_endpoint is not None,
+        kafka_group=settings.kafka_group,
+        cors_origins=tuple(settings.cors_origins),
+        probes=probes,
+    )
+
+
+@router.get(
+    "/architecture",
+    response_model=ArchitectureInventoryResponse,
+    operation_id="get_platform_architecture",
+)
+async def get_platform_architecture(response: Response) -> ArchitectureInventoryResponse:
+    response.headers["Cache-Control"] = "no-store"
+    return ArchitectureInventoryResponse(
+        generated_at=datetime.now(UTC),
+        architecture_style="Modular monolith (Next.js + FastAPI + PostgreSQL)",
+        security_controls=(
+            ArchitectureLayerItem(
+                name="HTTP & API Hardening",
+                status="implemented",
+                summary="Centralized headers, strict validation, and safe error sanitization.",
+                highlights=(
+                    "Strict CSP, X-Frame-Options DENY, nosniff, no-referrer, no-store cache.",
+                    "Pydantic extra='forbid' schemas and UUID request correlation.",
+                    "Explicit CORS origin validation without wildcard or credentials.",
+                ),
+            ),
+            ArchitectureLayerItem(
+                name="RBAC & Append-Only Audit",
+                status="implemented",
+                summary="PostgreSQL triggers and dual-actor separation for disruptive actions.",
+                highlights=(
+                    "Audit table protected against UPDATE, DELETE, and TRUNCATE.",
+                    "Disruptive remediations require distinct operator and approver actors.",
+                    "Environment-injected secrets via SecretStr; zero committed credentials.",
+                ),
+            ),
+            ArchitectureLayerItem(
+                name="AI Tool Sandbox & Prompt-Injection Defense",
+                status="guarded",
+                summary="Bounded investigation tools prevent arbitrary targets or shell execution.",
+                highlights=(
+                    "Only 4 fixed read-only tools: pipeline, kafka, etl, kubernetes.",
+                    "Evidence records hashed with SHA-256; provider cannot fabricate facts.",
+                    "Live OpenAI calls disabled by default with strict token/time budgets.",
+                ),
+            ),
         ),
-        origin="simulation",
+        observability_kubernetes=(
+            ArchitectureLayerItem(
+                name="Staged Local Kubernetes Deployment",
+                status="implemented",
+                summary="kind cluster scripts deploy core, application, and monitoring workloads.",
+                highlights=(
+                    "Reuses single backend container image for API, consumer, and bootstrap.",
+                    "Explicit CPU/memory requests and limits, ConfigMaps, Secrets, PVCs.",
+                    "Liveness, readiness, database, and consumer health probes wired.",
+                ),
+            ),
+            ArchitectureLayerItem(
+                name="Prometheus, Grafana, Loki & OpenTelemetry",
+                status="implemented",
+                summary="Metrics, trace-correlated structured JSON logs, and alert rules.",
+                highlights=(
+                    "18-panel Grafana dashboard covering HTTP latency, lag, ETL, and CPU/RAM.",
+                    "Prometheus alert rules validated with promtool unit tests.",
+                    "Loki log delivery with OpenTelemetry trace_id/span_id correlation.",
+                ),
+            ),
+        ),
+        terraform_cicd=(
+            ArchitectureLayerItem(
+                name="AWS Terraform Blueprint",
+                status="blueprint",
+                summary=(
+                    "Modular Terraform definitions under infrastructure/terraform (not applied)."
+                ),
+                highlights=(
+                    "VPC networking, least-privilege IAM, ECS/compute, RDS, MSK, S3, CloudWatch.",
+                    "Cost-safety defaults prevent unintended NAT/MSK spend without approval.",
+                    "Environment configs separated for dev and prod with S3 remote state blocks.",
+                ),
+            ),
+            ArchitectureLayerItem(
+                name="GitHub Actions PR Validation",
+                status="implemented",
+                summary="Automated CI gates validate code, containers, dependencies, and infra.",
+                highlights=(
+                    (
+                        "Backend ruff, strict mypy, and pytest + Frontend prettier, "
+                        "eslint, tsc, vitest."
+                    ),
+                    "Dependency scans (pip-audit, npm audit) and Trivy container image scans.",
+                    "CodeQL analysis, Terraform validate, and Docker Compose config verification.",
+                ),
+            ),
+        ),
     )
-    return correlate(
-        default_graph(),
-        bundle,
-        "consumer",
-        DEMO_GROUP,
-        DEMO_JOB_ID,
-        now - timedelta(seconds=180),
-        now,
-        RootCausePolicy(),
-    )
-
-
-def _reports(
-    snapshot: ReliabilitySnapshot, rule_results: list[RuleResult], now: datetime
-) -> ReportBundle:
-    service = ReportingService()
-    documents = [
-        service.pipeline_health_report(snapshot, rule_results),
-        service.data_freshness_report(snapshot),
-        service.data_quality_report(snapshot),
-        service.cost_optimization_report(simulated_cost_snapshot(now)),
-    ]
-    return service.bundle(documents)
 
 
 def _pipeline(
@@ -301,102 +459,6 @@ def _incidents(
     )
 
 
-def _remediation(now: datetime) -> tuple[RemediationScenario, ...]:
-    approved_command = ActionCommand(
-        incident_id=DEMO_INCIDENT_ID,
-        action="retry_processing_job",
-        target="job",
-        parameters={"job_id": str(DEMO_JOB_ID), "attempt": 2},
-    )
-    disruptive_command = ActionCommand(
-        incident_id=DEMO_INCIDENT_ID,
-        action="restart_workload",
-        target="consumer",
-    )
-    approved_policy = evaluate_policy(approved_command)
-    disruptive_policy = evaluate_policy(disruptive_command)
-    healthy_checks = tuple(
-        RecoveryCheck(
-            name=name,
-            status="healthy",
-            observed_at=now,
-            evidence=f"{name} check passed after bounded demo action",
-        )
-        for name in (
-            "pipeline_health",
-            "consumer_lag",
-            "data_freshness",
-            "processing_success",
-            "data_completeness",
-            "downstream_health",
-        )
-    )
-    failed_checks = tuple(
-        RecoveryCheck(
-            name=name,
-            status="unhealthy" if name in {"consumer_lag", "downstream_health"} else "healthy",
-            observed_at=now,
-            evidence=f"{name} check collected after failed demo action",
-        )
-        for name in (
-            "pipeline_health",
-            "consumer_lag",
-            "data_freshness",
-            "processing_success",
-            "data_completeness",
-            "downstream_health",
-        )
-    )
-    healthy_verification = RecoveryVerification(
-        checked_at=now,
-        checks=healthy_checks,
-        api_response_ok=True,
-    )
-    failed_verification = RecoveryVerification(
-        checked_at=now,
-        checks=failed_checks,
-        api_response_ok=True,
-    )
-    return (
-        RemediationScenario(
-            name="Approved retry with verified recovery",
-            state="verified",
-            action=approved_command.action,
-            target=approved_command.target,
-            requires_approval=approved_policy.requires_approval,
-            disruptive=approved_policy.disruptive,
-            api_response_ok=True,
-            recovery_verified=healthy_verification.successful,
-            checks=healthy_verification.checks,
-            guardrail="Action is non-disruptive and still verified through all recovery checks.",
-        ),
-        RemediationScenario(
-            name="Disruptive restart blocked without approval",
-            state="blocked",
-            action=disruptive_command.action,
-            target=disruptive_command.target,
-            requires_approval=disruptive_policy.requires_approval,
-            disruptive=disruptive_policy.disruptive,
-            api_response_ok=False,
-            recovery_verified=False,
-            checks=(),
-            guardrail="Disruptive actions require human approval before execution.",
-        ),
-        RemediationScenario(
-            name="API accepted but recovery not verified",
-            state="verification_failed",
-            action="scale_workload",
-            target="consumer",
-            requires_approval=True,
-            disruptive=True,
-            api_response_ok=True,
-            recovery_verified=failed_verification.successful,
-            checks=failed_verification.checks,
-            guardrail="API success alone is insufficient when recovery checks remain unhealthy.",
-        ),
-    )
-
-
 def _report_summary(bundle: ReportBundle) -> ReportSummary:
     cost = next(report for report in bundle.reports if report.kind == "cost_optimization")
     return ReportSummary(
@@ -428,68 +490,72 @@ def _capabilities() -> tuple[CapabilitySummary, ...]:
     return (
         CapabilitySummary(
             key="pipeline.health",
-            label="Pipeline health",
+            label="Pipelines, ETL & reliability",
             status="implemented",
             detail=(
-                "Deterministic reliability rules evaluate freshness, lag, "
-                "throughput and quality."
+                "Synthetic streaming, deterministic ETL jobs, and 8 reliability rules "
+                "with interactive preset simulation."
             ),
+            route="/pipelines",
         ),
         CapabilitySummary(
             key="incident.investigation",
-            label="Incident investigation",
+            label="AI investigation & RCA",
             status="implemented",
-            detail="Root-cause analysis ranks evidence-backed causes and downstream impact.",
+            detail=(
+                "Dependency graph traversal, 4 RCA scenarios, and bounded DataOps "
+                "Orchestrator Q&A."
+            ),
+            route="/investigations",
         ),
         CapabilitySummary(
             key="remediation.safety",
             label="Approval-controlled remediation",
             status="guarded",
             detail=(
-                "Disruptive actions remain blocked unless required permissions "
-                "and approval exist."
+                "5 action policies, dual-actor approval gates, and 6-check post-action "
+                "recovery verification."
             ),
+            route="/recovery",
         ),
         CapabilitySummary(
             key="reporting.operations",
-            label="Operational reports",
+            label="Operational reports & FinOps",
             status="implemented",
             detail=(
-                "Pipeline, freshness, quality, remediation and recovery report "
-                "models are exportable."
+                "All 8 operational report models with JSON/Markdown export and simulated "
+                "FinOps intelligence."
             ),
-        ),
-        CapabilitySummary(
-            key="finops.costs",
-            label="FinOps intelligence",
-            status="simulated",
-            detail=(
-                "Cost optimisation uses simulated estimates only and never "
-                "claims actual AWS bills."
-            ),
+            route="/reports",
         ),
         CapabilitySummary(
             key="failure.evaluation",
-            label="Failure evaluation",
+            label="15 failure evaluations",
             status="simulated",
             detail=(
-                "Fifteen repeatable failure scenarios measure detection, "
-                "diagnosis and recovery."
+                "All 15 repeatable failure scenarios with detection, diagnosis, "
+                "impact, and recovery metrics."
             ),
+            route="/evaluations",
         ),
         CapabilitySummary(
             key="security.hardening",
-            label="Security hardening",
+            label="Security & infrastructure",
             status="implemented",
             detail=(
-                "RBAC, audit logging, bounded tools and prompt-injection "
-                "controls are documented."
+                "Security hardening, Kubernetes/Grafana/Loki observability, Terraform "
+                "AWS blueprint, and CI scans."
             ),
+            route="/platform",
         ),
         CapabilitySummary(
-            key="automation.cicd",
-            label="Infrastructure automation",
-            status="implemented",
-            detail="Terraform, Docker and pull-request validation workflows are represented.",
+            key="system.probes",
+            label="System & runtime probes",
+            status="observed",
+            detail=(
+                "Live FastAPI readiness, database revision status, consumer health, "
+                "and CORS/metrics posture."
+            ),
+            route="/system",
         ),
     )

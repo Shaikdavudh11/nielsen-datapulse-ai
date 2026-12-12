@@ -24,6 +24,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/architecture": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Platform Architecture */
+        get: operations["get_platform_architecture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/failure-evaluation": {
         parameters: {
             query?: never;
@@ -33,6 +50,57 @@ export interface paths {
         };
         /** Get Failure Evaluation */
         get: operations["get_failure_evaluation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/failure-evaluation/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Failure Evaluation Markdown */
+        get: operations["export_failure_evaluation_markdown"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/investigate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Platform Investigation */
+        post: operations["run_platform_investigation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/investigations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Platform Investigations */
+        get: operations["get_platform_investigations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -58,6 +126,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/pipelines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Platform Pipelines */
+        get: operations["get_platform_pipelines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/pipelines/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate Platform Pipeline */
+        post: operations["simulate_platform_pipeline"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/remediation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Platform Remediation */
+        get: operations["get_platform_remediation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/remediation/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate Platform Remediation */
+        post: operations["simulate_platform_remediation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/reports": {
         parameters: {
             query?: never;
@@ -67,6 +203,40 @@ export interface paths {
         };
         /** Get Platform Reports */
         get: operations["get_platform_reports"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/reports/detail": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Platform Reports Detail */
+        get: operations["get_platform_reports_detail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Platform System */
+        get: operations["get_platform_system"];
         put?: never;
         post?: never;
         delete?: never;
@@ -147,6 +317,120 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActionPolicy */
+        ActionPolicy: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "restart_workload" | "retry_processing_job" | "scale_workload" | "reprocess_records" | "notify_operators";
+            /** Allowed Targets */
+            allowed_targets: string[];
+            /** Disruptive */
+            disruptive: boolean;
+            /** Max Reprocess Records */
+            max_reprocess_records?: number | null;
+            /** Max Scale Replicas */
+            max_scale_replicas?: number | null;
+            /**
+             * Required Permission
+             * @default remediation.execute
+             * @enum {string}
+             */
+            required_permission: "remediation.propose" | "remediation.approve" | "remediation.execute";
+            /** Requires Approval */
+            requires_approval: boolean;
+            /**
+             * Rollback
+             * @enum {string}
+             */
+            rollback: "none" | "restart_workload" | "scale_previous" | "manual_recovery";
+            /**
+             * Version
+             * @default 1
+             * @constant
+             */
+            version: 1;
+        };
+        /** ArchitectureInventoryResponse */
+        ArchitectureInventoryResponse: {
+            /** Architecture Style */
+            architecture_style: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Observability Kubernetes */
+            observability_kubernetes: components["schemas"]["ArchitectureLayerItem"][];
+            /** Security Controls */
+            security_controls: components["schemas"]["ArchitectureLayerItem"][];
+            /** Terraform Cicd */
+            terraform_cicd: components["schemas"]["ArchitectureLayerItem"][];
+        };
+        /** ArchitectureLayerItem */
+        ArchitectureLayerItem: {
+            /** Highlights */
+            highlights: string[];
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "implemented" | "blueprint" | "guarded";
+            /** Summary */
+            summary: string;
+        };
+        /** AttemptEvidence */
+        AttemptEvidence: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Attempt */
+            attempt: number;
+            /** Code */
+            code: ("incomplete_input" | "duplicate_input" | "invalid_artifact" | "digest_mismatch" | "dependency_failure" | "lease_expired" | "other") | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "running" | "completed" | "failed" | "retrying";
+        };
+        /** AudienceEvent */
+        AudienceEvent: {
+            /** Content Id */
+            content_id: string;
+            /**
+             * Event Id
+             * Format: uuid
+             */
+            event_id: string;
+            /**
+             * Event Timestamp
+             * Format: date-time
+             */
+            event_timestamp: string;
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "play" | "pause" | "complete";
+            /**
+             * Schema Version
+             * @constant
+             */
+            schema_version: 1;
+            /** Source Id */
+            source_id: string;
+            /**
+             * Synthetic
+             * @constant
+             */
+            synthetic: true;
+        };
         /** CapabilitySummary */
         CapabilitySummary: {
             /** Detail */
@@ -155,6 +439,8 @@ export interface components {
             key: string;
             /** Label */
             label: string;
+            /** Route */
+            route: string;
             /**
              * Status
              * @enum {string}
@@ -194,6 +480,87 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "unavailable";
+        };
+        /** CostFinding */
+        CostFinding: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "idle_resource" | "storage_growth" | "expensive_workload" | "unexpected_consumption" | "utilisation";
+            /** Detail */
+            detail: string;
+            /** Estimated Cost */
+            estimated_cost: string;
+            /** Recommendation */
+            recommendation: string;
+            /** Resource Id */
+            resource_id: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "info" | "warning" | "critical";
+            /** Workload */
+            workload: string;
+        };
+        /** CostResource */
+        CostResource: {
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "local" | "demo" | "staging" | "production";
+            /** Hourly Cost */
+            hourly_cost: string;
+            /** Requests */
+            requests?: number | null;
+            /** Resource Id */
+            resource_id: string;
+            /**
+             * Resource Type
+             * @enum {string}
+             */
+            resource_type: "compute" | "storage" | "network" | "database" | "observability";
+            /** Storage Gib */
+            storage_gib?: string | null;
+            /** Storage Growth Gib */
+            storage_growth_gib?: string | null;
+            /** Tags */
+            tags?: {
+                [key: string]: string;
+            };
+            /** Utilisation Percent */
+            utilisation_percent?: string | null;
+            /** Workload */
+            workload: string;
+        };
+        /** CostSnapshot */
+        CostSnapshot: {
+            /**
+             * Actual Bill
+             * @default false
+             */
+            actual_bill: boolean;
+            /**
+             * Currency
+             * @default USD
+             * @constant
+             */
+            currency: "USD";
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Resources */
+            resources: components["schemas"]["CostResource"][];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "simulation" | "aws_cur" | "aws_cost_explorer";
+            window: components["schemas"]["TimeWindow"];
         };
         /** Coverage */
         Coverage: {
@@ -262,6 +629,61 @@ export interface components {
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
         };
+        /** EtlDatasetRow */
+        EtlDatasetRow: {
+            /** Complete */
+            complete: number;
+            /** Content Id */
+            content_id: string;
+            /** Event Date */
+            event_date: string;
+            /**
+             * Media Format
+             * @enum {string}
+             */
+            media_format: "video" | "audio";
+            /** Pause */
+            pause: number;
+            /** Play */
+            play: number;
+            /** Source Id */
+            source_id: string;
+            /** Total */
+            total: number;
+        };
+        /** EtlRunPreview */
+        EtlRunPreview: {
+            /** Actual Events */
+            actual_events: number;
+            /** Dataset Digest */
+            dataset_digest?: string | null;
+            /** Error Code */
+            error_code?: string | null;
+            /** Expected Events */
+            expected_events: number;
+            /**
+             * History
+             * @default []
+             */
+            history: string[];
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /** Output Key */
+            output_key?: string | null;
+            /**
+             * Rows
+             * @default []
+             */
+            rows: components["schemas"]["EtlDatasetRow"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "completed" | "failed";
+        };
         /** EvaluationReport */
         EvaluationReport: {
             /**
@@ -289,6 +711,44 @@ export interface components {
             summary: {
                 [key: string]: number;
             };
+        };
+        /** Evidence */
+        Evidence: {
+            /**
+             * Collected At
+             * Format: date-time
+             */
+            collected_at: string;
+            data: components["schemas"]["EvidenceData"];
+            /** Digest */
+            digest: string;
+            /** Id */
+            id: string;
+            /** Observed At */
+            observed_at: string | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "collected" | "not_configured" | "not_available" | "no_job" | "stale" | "budget_exhausted";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "incident" | "pipeline" | "kafka" | "etl" | "kubernetes";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "available" | "historical" | "stale" | "unavailable";
+        };
+        /** EvidenceData */
+        EvidenceData: {
+            job?: components["schemas"]["JobEvidence"] | null;
+            result?: components["schemas"]["RuleResult"] | null;
+            snapshot?: components["schemas"]["ReliabilitySnapshot"] | null;
+            /** Workloads */
+            workloads?: components["schemas"]["WorkloadEvidence"][];
         };
         /** EvidenceFact */
         EvidenceFact: {
@@ -366,6 +826,27 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** Finding */
+        Finding: {
+            /**
+             * Capability
+             * @enum {string}
+             */
+            capability: "incident" | "pipeline" | "kafka" | "etl" | "kubernetes";
+            /** Evidence Id */
+            evidence_id: string;
+            /** Field */
+            field: string;
+            /**
+             * Historical
+             * @default false
+             */
+            historical: boolean;
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+        };
         /** HealthCheck */
         HealthCheck: {
             /**
@@ -412,6 +893,24 @@ export interface components {
             /** Version */
             version: string;
         };
+        /** Hypothesis */
+        Hypothesis: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "processing_backlog" | "input_arrival_gap" | "workload_instability";
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /**
+             * Status
+             * @default unverified
+             * @constant
+             */
+            status: "unverified";
+            /** Text */
+            text: string;
+        };
         /** ImpactNode */
         ImpactNode: {
             /** Component */
@@ -451,6 +950,152 @@ export interface components {
             /** Warning Count */
             warning_count: number;
         };
+        /** InvestigateRequest */
+        InvestigateRequest: {
+            /** Question */
+            question: string;
+            /**
+             * Scenario
+             * @default consumer-oom
+             * @enum {string}
+             */
+            scenario: "platform-demo" | "consumer-oom" | "consumer-image-pull" | "broker-scheduling";
+        };
+        /** InvestigateResponse */
+        InvestigateResponse: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            report: components["schemas"]["InvestigationReport"];
+            root_cause_analysis: components["schemas"]["RootCauseAnalysis"];
+            /**
+             * Scenario
+             * @enum {string}
+             */
+            scenario: "platform-demo" | "consumer-oom" | "consumer-image-pull" | "broker-scheduling";
+        };
+        /** InvestigationReport */
+        InvestigationReport: {
+            analysis?: components["schemas"]["RootCauseAnalysis"] | null;
+            /** Evidence */
+            evidence: components["schemas"]["Evidence"][];
+            /** Findings */
+            findings: components["schemas"]["Finding"][];
+            /** Hypotheses */
+            hypotheses: components["schemas"]["Hypothesis"][];
+            /**
+             * Incident Id
+             * Format: uuid
+             */
+            incident_id: string;
+            /** Input Tokens */
+            input_tokens: number;
+            /** Intent */
+            intent: ("pipeline" | "kafka" | "etl" | "kubernetes")[];
+            /**
+             * Investigation Id
+             * Format: uuid
+             */
+            investigation_id: string;
+            /** Limitations */
+            limitations: string[];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "offline" | "model_assisted" | "fallback";
+            /** Model */
+            model: string | null;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Prioritized Finding Ids */
+            prioritized_finding_ids: string[];
+            /**
+             * Prompt Version
+             * @default 1
+             * @constant
+             */
+            prompt_version: 1;
+            /**
+             * Redaction Version
+             * @default 1
+             * @constant
+             */
+            redaction_version: 1;
+            /**
+             * Root Cause
+             * @default undetermined
+             * @enum {string}
+             */
+            root_cause: "undetermined" | "probable";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "completed" | "partial";
+            /** Tool Trace */
+            tool_trace: ("pipeline" | "kafka" | "etl" | "kubernetes")[];
+            /** Usage Complete */
+            usage_complete: boolean;
+        };
+        /** InvestigationsWorkspaceResponse */
+        InvestigationsWorkspaceResponse: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            graph: components["schemas"]["DependencyGraph"];
+            /** Graph Digest */
+            graph_digest: string;
+            /** Guardrails */
+            guardrails: string[];
+            /** Scenarios */
+            scenarios: components["schemas"]["RcaScenarioView"][];
+            /**
+             * Source
+             * @default simulation
+             * @constant
+             */
+            source: "simulation";
+            /** Tools */
+            tools: components["schemas"]["ToolCapabilitySpec"][];
+        };
+        /** JobEvidence */
+        JobEvidence: {
+            /** Attempt */
+            attempt: number;
+            /** History */
+            history: components["schemas"]["AttemptEvidence"][];
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "running" | "completed" | "failed" | "retrying";
+        };
+        /** MarkdownExportResponse */
+        MarkdownExportResponse: {
+            /** Content */
+            content: string;
+            /**
+             * Format
+             * @default markdown
+             * @constant
+             */
+            format: "markdown";
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+        };
         /** Node */
         Node: {
             /** Id */
@@ -460,6 +1105,77 @@ export interface components {
              * @enum {string}
              */
             kind: "source" | "kafka" | "consumer" | "etl" | "dataset" | "downstream";
+        };
+        /** PipelineSimulationRequest */
+        PipelineSimulationRequest: {
+            /**
+             * Batch Size
+             * @default 6
+             */
+            batch_size: number;
+            /**
+             * Drop Last For Etl
+             * @default false
+             */
+            drop_last_for_etl: boolean;
+            /**
+             * Inject Duplicate
+             * @default false
+             */
+            inject_duplicate: boolean;
+            /**
+             * Inject Schema Drift
+             * @default false
+             */
+            inject_schema_drift: boolean;
+            /**
+             * Preset
+             * @default degraded_baseline
+             * @enum {string}
+             */
+            preset: "healthy" | "degraded_baseline" | "all_eight_failures" | "consumer_lag" | "schema_drift" | "incomplete_dataset" | "etl_failure";
+            /**
+             * Seed
+             * @default 42
+             */
+            seed: number;
+        };
+        /** PipelineSimulationResponse */
+        PipelineSimulationResponse: {
+            /** Dlq Reasons */
+            dlq_reasons: string[];
+            /** Dlq Rejected Count */
+            dlq_rejected_count: number;
+            /** Duplicate Skipped Count */
+            duplicate_skipped_count: number;
+            etl: components["schemas"]["EtlRunPreview"];
+            /** Events */
+            events: components["schemas"]["AudienceEvent"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Open Incident Rules */
+            open_incident_rules: string[];
+            policy: components["schemas"]["ReliabilityPolicy"];
+            /**
+             * Preset
+             * @enum {string}
+             */
+            preset: "healthy" | "degraded_baseline" | "all_eight_failures" | "consumer_lag" | "schema_drift" | "incomplete_dataset" | "etl_failure";
+            /** Processed Count */
+            processed_count: number;
+            /** Rule Results */
+            rule_results: components["schemas"]["RuleResult"][];
+            snapshot: components["schemas"]["ReliabilitySnapshot"];
+            /**
+             * Source
+             * @default simulation
+             * @constant
+             */
+            source: "simulation";
+            stream_config: components["schemas"]["StreamConfigView"];
         };
         /** PipelineSummary */
         PipelineSummary: {
@@ -488,6 +1204,22 @@ export interface components {
             /** Stored In Window */
             stored_in_window: number | null;
         };
+        /** PipelinesWorkspaceResponse */
+        PipelinesWorkspaceResponse: {
+            baseline: components["schemas"]["PipelineSimulationResponse"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            runtime: components["schemas"]["RuntimeDependencyStatus"];
+            /**
+             * Source
+             * @default demo
+             * @constant
+             */
+            source: "demo";
+        };
         /** PlatformOverviewResponse */
         PlatformOverviewResponse: {
             /** Capabilities */
@@ -510,6 +1242,24 @@ export interface components {
              * @constant
              */
             source: "demo";
+        };
+        /** PlatformReportsDetailResponse */
+        PlatformReportsDetailResponse: {
+            bundle: components["schemas"]["ReportBundle"];
+            /** Bundle Markdown */
+            bundle_markdown: string;
+            /** Cost Findings */
+            cost_findings: components["schemas"]["CostFinding"][];
+            cost_snapshot: components["schemas"]["CostSnapshot"];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Report Markdown */
+            report_markdown: {
+                [key: string]: string;
+            };
         };
         /** ProbeResponse */
         ProbeResponse: {
@@ -547,6 +1297,19 @@ export interface components {
             /** Supporting Ids */
             supporting_ids: string[];
         };
+        /** RcaScenarioView */
+        RcaScenarioView: {
+            analysis: components["schemas"]["RootCauseAnalysis"];
+            /** Description */
+            description: string;
+            /**
+             * Key
+             * @enum {string}
+             */
+            key: "platform-demo" | "consumer-oom" | "consumer-image-pull" | "broker-scheduling";
+            /** Title */
+            title: string;
+        };
         /** RecoveryCheck */
         RecoveryCheck: {
             /** Evidence */
@@ -566,6 +1329,74 @@ export interface components {
              * @enum {string}
              */
             status: "healthy" | "unhealthy" | "unknown";
+        };
+        /** ReliabilityPolicy */
+        ReliabilityPolicy: {
+            /**
+             * Enabled
+             * @default [
+             *       "consumer_lag",
+             *       "pipeline_freshness",
+             *       "etl_failure",
+             *       "schema_drift",
+             *       "duplicate_records",
+             *       "missing_records",
+             *       "processing_throughput",
+             *       "dataset_completeness"
+             *     ]
+             */
+            enabled: ("consumer_lag" | "pipeline_freshness" | "etl_failure" | "schema_drift" | "duplicate_records" | "missing_records" | "processing_throughput" | "dataset_completeness")[];
+            /**
+             * Heartbeat Max Seconds
+             * @default 30
+             */
+            heartbeat_max_seconds: number;
+            /**
+             * Max Duplicates
+             * @default 0
+             */
+            max_duplicates: number;
+            /**
+             * Max Freshness Seconds
+             * @default 300
+             */
+            max_freshness_seconds: number;
+            /**
+             * Max Lag
+             * @default 1000
+             */
+            max_lag: number;
+            /**
+             * Max Missing
+             * @default 0
+             */
+            max_missing: number;
+            /**
+             * Max Schema Drift
+             * @default 0
+             */
+            max_schema_drift: number;
+            /**
+             * Min Completeness
+             * @default 1
+             */
+            min_completeness: number;
+            /**
+             * Min Throughput
+             * @default 0.01
+             */
+            min_throughput: number;
+            /**
+             * Version
+             * @default 1
+             * @constant
+             */
+            version: 1;
+            /**
+             * Window Seconds
+             * @default 300
+             */
+            window_seconds: number;
         };
         /** ReliabilitySnapshot */
         ReliabilitySnapshot: {
@@ -623,12 +1454,125 @@ export interface components {
             /** Requires Approval */
             requires_approval: boolean;
             /**
+             * Rollback Procedure
+             * @default manual_recovery
+             */
+            rollback_procedure: string;
+            /**
              * State
              * @enum {string}
              */
             state: "blocked" | "verified" | "verification_failed" | "failed";
             /** Target */
             target: string;
+        };
+        /** RemediationSimulationRequest */
+        RemediationSimulationRequest: {
+            /**
+             * Action
+             * @default restart_workload
+             * @enum {string}
+             */
+            action: "restart_workload" | "retry_processing_job" | "scale_workload" | "reprocess_records" | "notify_operators";
+            /**
+             * Api Response Ok
+             * @default true
+             */
+            api_response_ok: boolean;
+            /**
+             * Approved
+             * @default true
+             */
+            approved: boolean;
+            /**
+             * Approver Actor
+             * @default approver-2
+             */
+            approver_actor: string | null;
+            /** Current Replicas */
+            current_replicas?: number | null;
+            /** Desired Replicas */
+            desired_replicas?: number | null;
+            /** Job Id */
+            job_id?: string | null;
+            /** Message */
+            message?: string | null;
+            /**
+             * Operator Actor
+             * @default operator-1
+             */
+            operator_actor: string;
+            /** Record Count */
+            record_count?: number | null;
+            /**
+             * Target
+             * @default consumer
+             */
+            target: string;
+            /**
+             * Unhealthy Checks
+             * @default []
+             */
+            unhealthy_checks: ("pipeline_health" | "consumer_lag" | "data_freshness" | "processing_success" | "data_completeness" | "downstream_health")[];
+        };
+        /** RemediationSimulationResponse */
+        RemediationSimulationResponse: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "restart_workload" | "retry_processing_job" | "scale_workload" | "reprocess_records" | "notify_operators";
+            /** Api Response Ok */
+            api_response_ok: boolean;
+            /** Checks */
+            checks: components["schemas"]["RecoveryCheck"][];
+            /** Executed */
+            executed: boolean;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "policy_rejected" | "blocked_needs_approval" | "blocked_self_approval" | "execution_failed" | "verification_failed" | "verified";
+            policy?: components["schemas"]["ActionPolicy"] | null;
+            /** Reason */
+            reason: string;
+            /** Recovery Verified */
+            recovery_verified: boolean;
+            /** Rollback Procedure */
+            rollback_procedure: string;
+            /**
+             * Source
+             * @default simulation
+             * @constant
+             */
+            source: "simulation";
+            /** Target */
+            target: string;
+        };
+        /** RemediationWorkspaceResponse */
+        RemediationWorkspaceResponse: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Policies */
+            policies: components["schemas"]["ActionPolicy"][];
+            /** Required Recovery Checks */
+            required_recovery_checks: ("pipeline_health" | "consumer_lag" | "data_freshness" | "processing_success" | "data_completeness" | "downstream_health")[];
+            /** Scenarios */
+            scenarios: components["schemas"]["RemediationScenario"][];
+            /**
+             * Source
+             * @default simulation
+             * @constant
+             */
+            source: "simulation";
         };
         /** ReportBundle */
         ReportBundle: {
@@ -830,6 +1774,17 @@ export interface components {
             /** Value */
             value: number | null;
         };
+        /** RuntimeDependencyStatus */
+        RuntimeDependencyStatus: {
+            /** Consumer Configured */
+            consumer_configured: boolean;
+            /** Consumer Status */
+            consumer_status: string;
+            /** Database Configured */
+            database_configured: boolean;
+            /** Database Ready */
+            database_ready: boolean;
+        };
         /** ScenarioExpectation */
         ScenarioExpectation: {
             /** Expected Impacts */
@@ -934,6 +1889,57 @@ export interface components {
             /** Signals */
             signals: components["schemas"]["Signal"][];
         };
+        /** StreamConfigView */
+        StreamConfigView: {
+            /** Consumer Group */
+            consumer_group: string;
+            /** Dlq Topic */
+            dlq_topic: string;
+            /** Etl States */
+            etl_states: string[];
+            /** Retry Attempts */
+            retry_attempts: number;
+            /** Schema Version */
+            schema_version: number;
+            /** Topic */
+            topic: string;
+        };
+        /** SystemPostureResponse */
+        SystemPostureResponse: {
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Cors Origins */
+            cors_origins: string[];
+            /** Environment */
+            environment: string;
+            /** Kafka Group */
+            kafka_group: string;
+            /** Metrics Enabled */
+            metrics_enabled: boolean;
+            /** Otlp Configured */
+            otlp_configured: boolean;
+            /** Probes */
+            probes: components["schemas"]["SystemProbeView"][];
+            /** Service */
+            service: string;
+            /** Version */
+            version: string;
+        };
+        /** SystemProbeView */
+        SystemProbeView: {
+            /** Detail */
+            detail: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "not_configured" | "unavailable";
+        };
         /** TimeWindow */
         TimeWindow: {
             /**
@@ -946,6 +1952,34 @@ export interface components {
              * Format: date-time
              */
             start: string;
+        };
+        /** ToolCapabilitySpec */
+        ToolCapabilitySpec: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "pipeline" | "kafka" | "etl" | "kubernetes";
+            /** Restrictions */
+            restrictions: string;
+            /** Scope */
+            scope: string;
+        };
+        /** WorkloadEvidence */
+        WorkloadEvidence: {
+            /** Pods */
+            pods: number;
+            /** Ready */
+            ready: number;
+            /** Reasons */
+            reasons: ("CrashLoopBackOff" | "ImagePullBackOff" | "ErrImagePull" | "OOMKilled" | "Error" | "Completed" | "other")[];
+            /** Restarts */
+            restarts: number;
+            /**
+             * Workload
+             * @enum {string}
+             */
+            workload: "api" | "consumer" | "frontend" | "postgres" | "redpanda" | "minio" | "prometheus" | "loki" | "grafana";
         };
     };
     responses: never;
@@ -974,6 +2008,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_platform_architecture: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchitectureInventoryResponse"];
                 };
             };
             /** @description Invalid request */
@@ -1052,6 +2133,151 @@ export interface operations {
             };
         };
     };
+    export_failure_evaluation_markdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkdownExportResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    run_platform_investigation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvestigateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigateResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_platform_investigations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestigationsWorkspaceResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_platform_overview: {
         parameters: {
             query?: never;
@@ -1099,6 +2325,202 @@ export interface operations {
             };
         };
     };
+    get_platform_pipelines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelinesWorkspaceResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    simulate_platform_pipeline: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PipelineSimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineSimulationResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_platform_remediation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemediationWorkspaceResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    simulate_platform_remediation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemediationSimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemediationSimulationResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_platform_reports: {
         parameters: {
             query?: never;
@@ -1115,6 +2537,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReportBundle"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_platform_reports_detail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformReportsDetailResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_platform_system: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemPostureResponse"];
                 };
             };
             /** @description Invalid request */

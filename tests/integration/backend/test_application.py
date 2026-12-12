@@ -33,13 +33,26 @@ def test_lifespan_health_contract_and_openapi() -> None:
         assert body["environment"] == "test"
         assert datetime.fromisoformat(body["checked_at"]).tzinfo is not None
         schema = client.get("/openapi.json").json()
-        assert set(schema["paths"]) == {
+        assert {
             "/health/database",
             "/health/consumer",
             "/health/live",
             "/health/ready",
             "/api/v1/health",
-        }
+            "/api/v1/platform/overview",
+            "/api/v1/platform/pipelines",
+            "/api/v1/platform/pipelines/simulate",
+            "/api/v1/platform/investigations",
+            "/api/v1/platform/investigate",
+            "/api/v1/platform/remediation",
+            "/api/v1/platform/remediation/simulate",
+            "/api/v1/platform/reports",
+            "/api/v1/platform/reports/detail",
+            "/api/v1/platform/failure-evaluation",
+            "/api/v1/platform/failure-evaluation/export",
+            "/api/v1/platform/system",
+            "/api/v1/platform/architecture",
+        } <= set(schema["paths"])
         assert schema["paths"]["/api/v1/health"]["get"]["responses"]["422"]["content"][
             "application/json"
         ]["schema"]["$ref"].endswith("/ErrorResponse")

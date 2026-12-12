@@ -1,8 +1,10 @@
 from datapulse.modules.remediation.contracts import (
     ActionCommand,
+    ActionEventView,
     ActionExecutor,
     ActionKind,
     ActionPolicy,
+    Approval,
     CheckName,
     CheckStatus,
     ExecutionResult,
@@ -12,17 +14,20 @@ from datapulse.modules.remediation.contracts import (
     RecoveryVerifier,
     RemediationAction,
 )
-from datapulse.modules.remediation.policy import PolicyViolation, evaluate_policy
+from datapulse.modules.remediation.policy import POLICIES, PolicyViolation, evaluate_policy
 from datapulse.modules.remediation.service import PermissionDenied, RemediationService
 
 __all__ = [
     "ActionCommand",
+    "ActionEventView",
     "ActionExecutor",
     "ActionKind",
     "ActionPolicy",
+    "Approval",
     "CheckName",
     "CheckStatus",
     "ExecutionResult",
+    "POLICIES",
     "Principal",
     "RecoveryCheck",
     "RecoveryVerification",
