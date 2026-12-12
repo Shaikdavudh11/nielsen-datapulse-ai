@@ -28,6 +28,12 @@ processed objects, retries, a redacted DLQ, and consumer monitoring. Use the
 [streaming infrastructure guide](docs/development/STREAMING_INFRASTRUCTURE.md)
 for Compose startup, generation, verification, and safe shutdown.
 
+Deterministic ETL adds validated manifests, UTC aggregates, fictional enrichment,
+completeness checks, durable job states/history and bounded retries. Datasets are
+published to MinIO after successful processing. See the
+[ETL operator guide](docs/development/ETL_PROCESSING.md) for the end-to-end demo
+and explicit submit/run/show commands.
+
 The dashboard health indicator still describes the application process only.
 Pipeline registration, incident investigation, AI, remediation, and CI remain
 later work. No real Nielsen data or fabricated dashboard metrics are used.

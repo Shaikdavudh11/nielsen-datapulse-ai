@@ -18,6 +18,11 @@ adds Compose from P2. These do not imply completion of intervening identity,
 incident, AI or remediation features. See
 [feature 005](features/005-synthetic-data-infrastructure.md).
 
+Prompt 06 implements the bounded synthetic ETL subset of P4: deterministic
+transformation/enrichment, exact completeness, durable jobs/history and dataset
+publication under [feature 006](features/006-etl-processing.md). Identity/catalog,
+continuous scheduling and general quality/observability features remain deferred.
+
 ## Delivery rules
 
 Use [AGENTS.md](../AGENTS.md) and the

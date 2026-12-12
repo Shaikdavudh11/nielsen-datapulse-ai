@@ -48,6 +48,11 @@ replay, conflict and malformed-message DLQ, offset commits, health and limited o
 permissions. It intentionally leaves its synthetic records in the persistent stores.
 It is not a load benchmark and should run only on this local fixture stack.
 
+Prompt 06 extends `verify` through deterministic ETL and dataset publication.
+See [ETL processing](ETL_PROCESSING.md) for manifest jobs, retry/recovery commands,
+publication semantics and limits. Runtime grants now include job updates and
+history SELECT/INSERT with sequence USAGE; history UPDATE/DELETE remain denied.
+
 After a successful `verify`, `python3 scripts/verify_stack_lifecycle.py` can verify
 persistence across a full Compose down/up. It compares PostgreSQL receipts, object
 hashes, Kafka log ends and committed offsets, and leaves the stack running. It

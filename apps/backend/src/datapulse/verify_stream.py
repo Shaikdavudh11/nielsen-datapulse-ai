@@ -16,7 +16,10 @@ from datapulse.core.config import Settings
 from datapulse.core.database import Database
 from datapulse.modules.simulation.public import generate_events
 from datapulse.modules.telemetry.contracts import DLQ_TOPIC, TOPIC
+from datapulse.modules.telemetry.etl import DatasetRequest, EventRef
+from datapulse.modules.telemetry.jobs import JobRepository
 from datapulse.modules.telemetry.models import Receipt
+from datapulse.modules.telemetry.processing import DatasetService
 from datapulse.modules.telemetry.repository import TelemetryRepository
 
 
@@ -106,10 +109,28 @@ def verify() -> None:
             assert error.code == "AccessDenied"
         else:
             raise AssertionError("Runtime object credentials must not create buckets")
+        jobs = JobRepository(database)
+        request = DatasetRequest(
+            job_id=uuid4(),
+            events=[EventRef(source_id=e.source_id, event_id=e.event_id) for e in events],
+        )
+        jobs.submit(request)
+        service = DatasetService(jobs, objects)
+        result = service.run(request.job_id)
+        assert result["state"] == "completed", result["history"]
+        dataset = objects.get(result["output_key"])
+        assert sha256(dataset).hexdigest() == result["output_digest"]
+        document = json.loads(dataset)
+        assert document["completeness"] == {"expected": 20, "actual": 20, "aggregated": 20}
+        assert sum(row["total"] for row in document["rows"]) == 20
+        assert [h["state"] for h in result["history"]] == ["pending", "running", "completed"]
+        assert service.run(request.job_id) == result
+        print(json.dumps({"job_id": str(request.job_id), "dataset_key": result["output_key"]}))
         print(
             "PASS: 20 synthetic events delivered, processed, stored and retrieved; "
             "replay preserved objects; two failures reached redacted DLQ; offsets committed; "
-            "consumer healthy; runtime bucket creation denied."
+            "consumer healthy; runtime bucket creation denied; "
+            "20-event ETL dataset published with verified digest, counts and job history."
         )
     finally:
         reader.close()

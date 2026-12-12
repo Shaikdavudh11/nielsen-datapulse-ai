@@ -1,6 +1,7 @@
 from io import BytesIO
 
 from minio import Minio
+from minio.error import S3Error
 from urllib3 import PoolManager, Retry, Timeout
 
 from datapulse.core.config import Settings
@@ -30,10 +31,18 @@ class ObjectStore:
             self.bucket, key, BytesIO(data), len(data), content_type="application/json"
         )
 
-    def get(self, key: str) -> bytes:
-        response = self.client.get_object(self.bucket, key)
+    def get(self, key: str, max_bytes: int = 1024 * 1024) -> bytes:
         try:
-            return response.read()
+            response = self.client.get_object(self.bucket, key)
+        except S3Error as error:
+            if error.code == "NoSuchKey":
+                raise FileNotFoundError("Artifact is missing") from None
+            raise
+        try:
+            data = response.read(max_bytes + 1)
+            if len(data) > max_bytes:
+                raise ValueError("Artifact exceeds size limit")
+            return data
         finally:
             response.close()
             response.release_conn()

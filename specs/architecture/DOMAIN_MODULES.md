@@ -62,3 +62,12 @@ User table or broken foreign key is created. Retention/admin maintenance require
 an explicitly reviewed migration or privileged operation. Runtime roles should
 receive SELECT/INSERT only on audit_logs and no schema ownership. The migration
 role owns DDL and is separate from the runtime role in hosted deployments.
+
+Prompt 06 introduces telemetry-owned ProcessingJob and append-only JobHistory
+tables. The explicit manifest provides identities before catalog registration
+exists; no fabricated pipeline/stage foreign keys or catalog Dataset table are
+added. Completed jobs retain output key/digest as publication metadata. History
+uses an internal monotonically increasing integer key to order transitions;
+business job identities remain UUIDs. See
+[feature 006](../features/006-etl-processing.md) and
+[ADR-0002](../../docs/decisions/ADR-0002-durable-dataset-publication.md).

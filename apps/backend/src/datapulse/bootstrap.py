@@ -47,8 +47,10 @@ def bootstrap() -> None:
         cursor.execute("GRANT SELECT, INSERT ON audit_logs TO datapulse_app")
         cursor.execute(
             "GRANT SELECT, INSERT, UPDATE ON telemetry_receipts, "
-            "telemetry_consumers TO datapulse_app"
+            "telemetry_consumers, telemetry_processing_jobs TO datapulse_app"
         )
+        cursor.execute("GRANT SELECT, INSERT ON telemetry_job_history TO datapulse_app")
+        cursor.execute("GRANT USAGE ON SEQUENCE telemetry_job_history_id_seq TO datapulse_app")
     assert settings.object_endpoint and settings.object_access_key and settings.object_secret_key
     root_access, root_secret = os.environ["MINIO_ROOT_USER"], os.environ["MINIO_ROOT_PASSWORD"]
     client = Minio(

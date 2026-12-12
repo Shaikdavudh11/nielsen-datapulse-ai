@@ -59,3 +59,9 @@ corrupt input rejection; all states, failure/retry history, idempotent submissio
 lease expiry/fencing and retry exhaustion on PostgreSQL; publication ordering and
 storage failure; full live synthetic event-to-dataset demonstration. Existing
 streaming acceptance must still pass. All tests use synthetic data.
+
+Implementation verified: 92 backend tests passed with disposable PostgreSQL; the
+live 20-event Redpanda -> ingestion -> MinIO dataset demonstration passed. See
+[verification evidence](../../docs/testing/ETL_PROCESSING.md) for commands, scope,
+failure injection and limits. The [operator guide](../../docs/development/ETL_PROCESSING.md)
+documents explicit scheduling/recovery and publication behavior.
