@@ -12,7 +12,7 @@ from datapulse.modules.telemetry.public import ReliabilitySnapshot, RuleResult
     [
         (False, "breached", "opened"),
         (True, "breached", "correlated"),
-        (True, "healthy", "resolved"),
+        (True, "healthy", "cleared"),
         (False, "healthy", "unchanged"),
         (True, "unknown", "unchanged"),
         (True, "disabled", "unchanged"),

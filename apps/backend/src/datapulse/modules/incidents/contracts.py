@@ -6,7 +6,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict
 from datapulse.core.reliability_config import RuleName
 from datapulse.modules.telemetry.public import RuleResult
 
-Transition = Literal["opened", "correlated", "resolved", "unchanged", "ignored"]
+Transition = Literal["opened", "correlated", "cleared", "unchanged", "ignored"]
 
 
 class IncidentView(BaseModel):

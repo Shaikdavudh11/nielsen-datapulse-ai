@@ -3,11 +3,12 @@
 import json
 from hashlib import sha256
 from typing import Any
-from uuid import UUID, uuid4
+from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 
 from sqlalchemy.orm import Session
 
 from datapulse.core.reliability_config import ReliabilityPolicy, RuleName
+from datapulse.modules.audit.public import AuditCreate, record_event
 from datapulse.modules.incidents.contracts import (
     Decision,
     EvaluationReport,
@@ -17,6 +18,8 @@ from datapulse.modules.incidents.contracts import (
 from datapulse.modules.incidents.models import Incident, IncidentEvent
 from datapulse.modules.incidents.repository import IncidentRepository
 from datapulse.modules.telemetry.public import ReliabilitySnapshot, RuleResult, evaluate
+
+DETECTOR_ACTOR = uuid5(NAMESPACE_URL, "datapulse:local-system:reliability-detector")
 
 JOB_RULES = {"etl_failure", "missing_records", "dataset_completeness"}
 
@@ -35,18 +38,20 @@ def transition(active: bool, result: RuleResult) -> Transition:
     if result.status == "breached":
         return "correlated" if active else "opened"
     if result.status == "healthy" and active:
-        return "resolved"
+        return "cleared"
     return "unchanged"
 
 
 class IncidentService:
     def __init__(self, session: Session) -> None:
+        self.session = session
         self.repository = IncidentRepository(session)
 
     def evaluate(
         self, snapshot: ReliabilitySnapshot, policy: ReliabilityPolicy
     ) -> EvaluationReport:
         repo, decisions = self.repository, []
+        request_id = uuid4()
         # Stable ordering prevents deadlocks across overlapping eight-rule evaluations.
         results = sorted(
             evaluate(snapshot, policy), key=lambda result: fingerprint(snapshot, result.rule)
@@ -80,8 +85,7 @@ class IncidentService:
                 repo.add(active)
             elif change == "correlated" and active:
                 active.last_seen_at = snapshot.observed_at
-            elif change == "resolved" and active:
-                active.status, active.resolved_at = "resolved", snapshot.observed_at
+            # Cleared measurements do not bypass FR-13 recovery verification.
             repo.add(
                 IncidentEvent(
                     id=uuid4(),
@@ -94,6 +98,17 @@ class IncidentService:
                     evidence=snapshot.model_dump(mode="json"),
                 )
             )
+            if active and change in {"opened", "correlated", "cleared"}:
+                record_event(
+                    self.session,
+                    AuditCreate(
+                        actor_id=DETECTOR_ACTOR,
+                        action=f"reliability.incident_{change}",
+                        resource_type="incident",
+                        resource_id=active.id,
+                        request_id=request_id,
+                    ),
+                )
             decisions.append(
                 Decision(
                     result=result, transition=change, incident_id=active.id if active else None

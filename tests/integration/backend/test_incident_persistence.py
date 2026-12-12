@@ -79,7 +79,7 @@ def test_each_simulated_failure_persists_correct_classification(
         assert history[0]["evidence"]["group"] == observation.group
 
 
-def test_repeat_unknown_disabled_recovery_reopen_and_stale(database, observation):
+def test_repeat_unknown_disabled_clearing_recurrence_and_stale(database, observation):
     db, _, _ = database
     bad = observation.model_copy(update={"lag": 2000})
     first = decision(record(db, bad), "consumer_lag")
@@ -90,18 +90,15 @@ def test_repeat_unknown_disabled_recovery_reopen_and_stale(database, observation
         (1, {}, "correlated", None),
         (2, {"lag": None}, "unchanged", None),
         (3, {}, "unchanged", ReliabilityPolicy(enabled=())),
-        (4, {"lag": 0}, "resolved", None),
-        (5, {}, "opened", None),
+        (4, {"lag": 0}, "cleared", None),
+        (5, {}, "correlated", None),
     ]:
         current = bad.model_copy(
             update={"observed_at": bad.observed_at + timedelta(seconds=seconds), **changes}
         )
         d = decision(record(db, current, policy), "consumer_lag")
         assert d.transition == expected
-        if seconds < 5:
-            assert d.incident_id == first.incident_id
-        else:
-            assert d.incident_id != first.incident_id
+        assert d.incident_id == first.incident_id
     stale = decision(record(db, observation), "consumer_lag")
     assert stale.transition == "ignored"
     with db.transaction() as session:
@@ -111,9 +108,11 @@ def test_repeat_unknown_disabled_recovery_reopen_and_stale(database, observation
             "correlated",
             "unchanged",
             "unchanged",
-            "resolved",
+            "cleared",
+            "correlated",
         ]
-        assert session.get(Incident, first.incident_id).resolved_at is not None
+        assert session.get(Incident, first.incident_id).resolved_at is None
+        assert session.get(Incident, first.incident_id).status == "open"
         active = list(
             session.scalars(
                 select(Incident).where(
@@ -146,7 +145,7 @@ def test_event_failure_rolls_back_episode(database, observation):
     original = IncidentRepository.add
 
     def fail_event(repo, row):
-        if isinstance(row, IncidentEvent):
+        if isinstance(row, IncidentEvent) and row.incident_id is not None:
             raise RuntimeError("simulated evidence write failure")
         original(repo, row)
 
@@ -210,3 +209,39 @@ def test_cli_collect_evaluate_list_history_and_redacted_error(database, monkeypa
     with pytest.raises(SystemExit, match="check configuration"):
         main()
     assert not capsys.readouterr().out
+
+
+def test_required_audit_is_atomic_and_has_system_actor(database, observation):
+    from datapulse.modules.audit.models import AuditLog
+    from datapulse.modules.incidents.service import DETECTOR_ACTOR
+
+    db, _, _ = database
+    bad = observation.model_copy(update={"lag": 2000})
+    with (
+        patch("datapulse.modules.incidents.service.record_event", side_effect=RuntimeError()),
+        pytest.raises(RuntimeError),
+    ):
+        record(db, bad)
+    with db.transaction() as session:
+        assert (
+            session.scalar(
+                select(func.count())
+                .select_from(Incident)
+                .where(Incident.group == observation.group)
+            )
+            == 0
+        )
+        assert (
+            session.scalar(
+                select(func.count())
+                .select_from(IncidentEvent)
+                .where(IncidentEvent.evidence["group"].astext == observation.group)
+            )
+            == 0
+        )
+    opened = decision(record(db, bad), "consumer_lag")
+    with db.transaction() as session:
+        audit = session.scalar(select(AuditLog).where(AuditLog.resource_id == opened.incident_id))
+        assert audit.actor_id == DETECTOR_ACTOR
+        assert audit.action == "reliability.incident_opened"
+        assert audit.request_id and audit.occurred_at

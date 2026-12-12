@@ -86,11 +86,14 @@ events for one episode. Full evidence remains in PostgreSQL.
 - Missing records require a terminal job and compare exact manifest identities to
   stored receipts. Completeness checks published counts and manifest/digest integrity.
 - One open incident exists per rule/group, plus job ID for job-specific rules.
-  Repeat breaches correlate. Healthy evidence resolves it; a later breach opens a
-  new episode. Unknown/disabled results never resolve it. This condition recovery
-  is not approval-controlled remediation or independent recovery verification.
+  Repeat breaches correlate. Healthy evidence records a `cleared` condition event;
+  the incident remains open pending the future FR-13 verification workflow.
+  Recurrence correlates into the same episode. Unknown/disabled results never
+  imply recovery. Detection never executes or approves remediation.
 - Every accepted evaluation retains its full policy and snapshot. Stale/equal-time
-  evaluations are ignored; replay cannot replace newer evidence. Failed jobs remain
+  evaluations are ignored; replay cannot replace newer evidence. A fixed local
+  detector system actor records incident changes through the audit public interface
+  in the same transaction; audit failure rolls everything back. Failed jobs remain
   failed snapshots; selecting a different job does not resolve the old job incident.
 
 The append-only evidence/history currently has no automated retention policy. The

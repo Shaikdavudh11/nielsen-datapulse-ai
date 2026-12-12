@@ -67,11 +67,15 @@ only telemetry's public contracts. CLI composes them; modules do not import each
 other's ORM/repositories. Incidents own episodes and append-only evaluation events.
 Fingerprint = fixed synthetic pipeline + consumer group + rule + optional job ID
 (job-specific rules only). One active episode per fingerprint; concurrent repeats
-correlate. Healthy evidence resolves an active episode; later breach opens a new
-one. This is deterministic condition recovery, not remediation verification.
+correlate. Healthy evidence records a condition-cleared event but leaves the
+incident open. Recurrence correlates into that episode until the later FR-13
+verification workflow authorises resolution. Detection cannot bypass the lifecycle
+in the functional requirements.
 
 Persist the full rule configuration, evidence and observation time with each
-accepted evaluation. Reject stale/equal-time evaluations per fingerprint, serialize
+accepted evaluation. Required incident mutations include an atomic audit record
+from the fixed local detector system actor through audit's public interface.
+Reject stale/equal-time evaluations per fingerprint, serialize
 concurrent writes, and atomically commit episode changes plus event history.
 Unavailable evidence never implies recovery. No automatic remediation, downstream
 impact, acknowledgement workflow, identity system or AI is introduced here.
@@ -81,7 +85,7 @@ impact, acknowledgement workflow, identity system or AI is introduced here.
 Unit tests cover all eight detections, exact boundaries, custom/disabled thresholds,
 unknown/stale evidence and schema classification. PostgreSQL tests cover migration
 round-trip, coordinate replay, cross-window duplicates, snapshot measurements,
-durable incidents, concurrent correlation, stale replay, recovery/reopening and
+durable incidents, concurrent correlation, stale replay, condition clearing/recurrence and
 rollback. A deterministic synthetic scenario demonstrates each classification and
 healthy recovery through the real persistence workflow. Existing backend tests,
 static typing, module boundaries and secret scanning must pass. Report actual
@@ -104,7 +108,13 @@ migration needed reconciliation before the successful clean migration run.
 Third checkpoint: migration 0006, incident episodes/evaluation events and the local
 operator CLI are implemented. All 163 backend tests passed with disposable
 PostgreSQL. This includes eight persisted classifications, duplicate/stale replay,
-concurrent correlation, unknown/disabled behavior, recovery/reopening, rollback,
+concurrent correlation, unknown/disabled behavior, condition clearing/recurrence, rollback,
 append-only enforcement and CLI collection/list/history. A test module naming
 collision was corrected before the successful run. See the
 [operator guide](../../docs/development/DATA_RELIABILITY.md) for migration and use.
+
+Final requirements reconciliation: FR-07/FR-13 prohibit detector-only incident
+resolution. The initial implementation's automatic resolution was identified in
+review and is superseded by condition-cleared evidence with incidents still open.
+FR-14 requires atomic audit through the audit module; this is part of the incident
+workflow, not a new identity or remediation implementation.
