@@ -1,192 +1,226 @@
 # Nielsen DataPulse AI
 
-An independent engineering portfolio project for an AI-powered DataOps platform
-focused on cloud infrastructure and data pipeline reliability.
+Nielsen DataPulse AI is a modular monolith DataOps platform for synthetic cloud
+infrastructure and data pipeline reliability scenarios. It monitors a fictional
+media event pipeline, records deterministic evidence, detects reliability failures,
+investigates incidents, ranks root cause hypotheses, and explains downstream impact.
 
-The planned platform will monitor distributed data pipelines, detect failures,
-investigate root causes, analyse downstream impact, recommend or execute approved
-remediation actions, and verify recovery using evidence.
+The project is an independent engineering implementation inspired by publicly
+available Nielsen business context and technology signals. It is not affiliated
+with, endorsed by, or adopted by Nielsen, and it does not use private Nielsen data
+or infrastructure.
 
-This project is inspired by publicly available Nielsen business information and
-technology requirements. It is not affiliated with, endorsed by, or adopted by
-Nielsen, and it has no access to Nielsen's private infrastructure.
+## What This Project Does
 
-## Current status
+The implemented platform demonstrates the core reliability workflow:
 
-The application foundation is implemented: a responsive Next.js workspace and
-one FastAPI backend with validated configuration, structured logs, versioned
-health endpoints, and a live connection monitor. Automated tests cover both
-applications and their browser integration.
+1. Generate synthetic streaming audience events.
+2. Ingest events through Redpanda-compatible Kafka.
+3. Store processed artifacts in MinIO.
+4. Track receipts, jobs, evidence, incidents, investigations, and dependency graphs
+   in PostgreSQL.
+5. Run deterministic ETL jobs with validation, retries, history, and dataset
+   publication.
+6. Detect data reliability failures such as lag, freshness, schema drift,
+   duplicates, missing records, throughput drops, failed jobs, and incomplete
+   datasets.
+7. Investigate incidents using bounded application tools and cited evidence.
+8. Correlate metrics, logs, Kubernetes events, Kafka status, ETL history,
+   deployment context, and pipeline dependencies for root cause and impact analysis.
+9. Expose a Next.js operator workspace and FastAPI backend health/API surface.
+10. Provide local Docker Compose and staged Kubernetes observability exercises.
 
-The database foundation adds PostgreSQL connection management, Alembic migrations,
-an independent database probe, and internal append-only audit persistence. See the
-[domain map](specs/architecture/DOMAIN_MODULES.md) and
-[database verification](docs/testing/DATABASE_FOUNDATION.md).
+All business capability is implemented inside one backend codebase. Redpanda,
+MinIO, PostgreSQL, Prometheus, Grafana, Loki, Docker, and Kubernetes are supporting
+infrastructure, not business microservices.
 
-Synthetic streaming is implemented with Redpanda, PostgreSQL receipts, MinIO
-processed objects, retries, a redacted DLQ, and consumer monitoring. Use the
-[streaming infrastructure guide](docs/development/STREAMING_INFRASTRUCTURE.md)
-for Compose startup, generation, verification, and safe shutdown.
+## Quick Start
 
-Deterministic ETL adds validated manifests, UTC aggregates, fictional enrichment,
-completeness checks, durable job states/history and bounded retries. Datasets are
-published to MinIO after successful processing. See the
-[ETL operator guide](docs/development/ETL_PROCESSING.md) for the end-to-end demo
-and explicit submit/run/show commands.
+For the complete local setup and runbook, use
+[Local Setup And Run Guide](docs/development/LOCAL_SETUP_RUN.md).
 
-A dedicated local Kubernetes deployment now includes Prometheus, Grafana, Loki and
-OpenTelemetry. Its reliability dashboard covers resource use, requests, consumer
-lag, throughput and ETL failures, with verified synthetic failure detection and
-recovery. Use the [staged Kubernetes guide](docs/development/LOCAL_KUBERNETES.md)
-and [verification evidence](docs/testing/KUBERNETES_OBSERVABILITY.md).
+The fastest way to run the application UI against the full local synthetic stack is:
 
-Deterministic reliability intelligence now detects lag, freshness, ETL failures,
-schema drift, duplicates, missing records, low throughput and incomplete datasets.
-Configurable rules generate correlated incidents with immutable evidence and atomic
-audit; healthy measurements do not bypass recovery verification. See the
-[reliability operator guide](docs/development/DATA_RELIABILITY.md) and
-[test evidence](docs/testing/DATA_RELIABILITY.md).
+```sh
+python3 scripts/local_stack.py init
+python3 scripts/local_stack.py build
+python3 scripts/local_stack.py up
+python3 scripts/local_stack.py verify
+```
 
-Evidence-based investigation adds a bounded DataOps Orchestrator with pipeline,
-Kafka, ETL and Kubernetes capabilities, controlled tools, cited findings and durable
-history. It works offline and supports optional model assistance without allowing
-model-authored facts or infrastructure mutations. See the
-[investigation operator guide](docs/development/AI_INVESTIGATION.md) and
-[verification report](docs/testing/AI_INVESTIGATION.md).
+Then start the frontend in another terminal:
 
-Temporal root cause analysis now correlates metrics, logs, Kubernetes events,
-Kafka status, ETL and deployment history against a versioned dependency graph.
-Reports distinguish recorded evidence, ranked hypotheses and potential downstream
-impact. See the [RCA operator guide](docs/development/ROOT_CAUSE_ANALYSIS.md),
-[three synthetic scenarios and test results](docs/testing/ROOT_CAUSE_ANALYSIS.md).
+```sh
+cd apps/frontend
+npm ci
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:18000 npm run dev
+```
 
-The dashboard health indicator still describes the application process only.
-Pipeline registration, hosted identity, investigation UI, recovery verification,
-remediation and CI remain later work. No real Nielsen data or fabricated dashboard metrics are used.
+Open `http://127.0.0.1:3000`.
 
-See [local development](docs/development/LOCAL_DEVELOPMENT.md) for installation,
-configuration, startup, generated API contracts, and test commands. The application foundation scope
-and decisions are in the
-[application foundation specification](specs/features/003-application-foundation.md).
+Stop the Compose stack without deleting its persisted local data:
+
+```sh
+python3 scripts/local_stack.py down
+```
 
 ## Architecture
 
-The project will use a **modular monolith**:
+The project uses a modular monolith architecture:
 
+- One Git repository.
 - One Next.js frontend application.
 - One primary FastAPI backend application.
 - One PostgreSQL database.
-- Internally separated business modules with well-defined interfaces.
-- Shared schemas and domain models, with centralised configuration and dependency
-  management.
-- Background processing in the same backend codebase, reusing its domain modules
-  if a separate process is necessary.
+- Internal modules with explicit public contracts.
+- Centralized configuration, logging, migrations, and dependency management.
+- No independently deployed business microservices.
 
-There will be no independently deployed business microservices. Kafka or Redpanda,
-MinIO, Prometheus, Grafana, and Loki are potential supporting infrastructure
-dependencies and will be added only as needed.
+```mermaid
+flowchart LR
+    Operator[Operator Browser] --> Frontend[Next.js Frontend]
+    Frontend --> API[FastAPI Modular Monolith]
 
-## Proposed technology stack
+    API --> Postgres[(PostgreSQL)]
+    API --> Kafka[Redpanda / Kafka API]
+    API --> MinIO[(MinIO Object Storage)]
 
-| Area | Technologies under consideration |
+    API --> Modules[Internal Domain Modules]
+    Modules --> Telemetry[Telemetry and ETL]
+    Modules --> Incidents[Incident Management]
+    Modules --> Investigation[AI Investigation]
+    Modules --> Catalog[Dependency Graph Catalog]
+
+    Prometheus[Prometheus] --> API
+    Grafana[Grafana] --> Prometheus
+    Loki[Loki] --> API
+```
+
+## Reliability Flow
+
+```mermaid
+flowchart LR
+    Source[Synthetic Source] --> Kafka[Kafka Topic]
+    Kafka --> Consumer[Backend Consumer]
+    Consumer --> ETL[ETL Job]
+    ETL --> Dataset[Published Dataset]
+    Dataset --> Downstream[Downstream Service]
+
+    Consumer --> Evidence[Evidence Store]
+    ETL --> Evidence
+    Evidence --> Rules[Deterministic Reliability Rules]
+    Rules --> Incident[Incident]
+    Incident --> Investigation[Evidence-Based Investigation]
+    Investigation --> RCA[Root Cause And Impact Report]
+```
+
+The dependency graph used for impact analysis is:
+
+```text
+Source -> Kafka -> Consumer -> ETL -> Dataset -> Downstream Service
+```
+
+Reports distinguish recorded evidence from hypotheses. The system does not claim
+causal proof when evidence is incomplete.
+
+## Implemented Capabilities
+
+| Area | Status |
 | --- | --- |
-| Frontend | Next.js, React, TypeScript, Tailwind CSS, shadcn/ui |
-| Backend | Python, FastAPI, SQLAlchemy, Pydantic, Alembic |
-| Data | PostgreSQL, Apache Kafka or Redpanda, MinIO |
-| Infrastructure | Docker, Docker Compose, Kubernetes, Terraform, AWS |
-| Observability | Prometheus, Grafana, Loki, OpenTelemetry |
-| AI | LLM APIs, tool calling, MCP, evidence-based agent orchestration |
-| CI/CD | GitHub Actions |
+| Frontend workspace | Next.js App Router, TypeScript, Tailwind CSS, shadcn/ui, responsive shell, health monitor |
+| Backend API | FastAPI, validated settings, structured JSON logs, versioned health endpoints, safe errors |
+| Database | PostgreSQL, SQLAlchemy, Alembic migrations, append-only audit, module boundary checks |
+| Streaming | Redpanda-compatible Kafka topics, producer, consumer, retries, DLQ, consumer health |
+| Object storage | MinIO processed artifacts and published dataset outputs |
+| ETL | Event validation, transformation, enrichment, completeness checks, durable jobs/history, retries |
+| Reliability engine | Deterministic rules, threshold policy, evidence snapshots, correlated incidents |
+| Investigation | Bounded DataOps Orchestrator, controlled tools, cited findings, optional model assistance |
+| Root cause analysis | Versioned dependency graph, temporal correlation, ranked hypotheses, downstream impact |
+| Observability | Local Prometheus, Grafana, Loki, OpenTelemetry, Kubernetes deployment exercise |
 
-Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Python, FastAPI, Pydantic,
-SQLAlchemy, Alembic, PostgreSQL, Redpanda, MinIO, Docker, Compose, Kubernetes,
-Prometheus, Grafana, Loki and OpenTelemetry are implemented
-for the current foundation. Remaining technologies are staged proposals;
-their presence in this table does not imply implementation.
+Deferred work includes hosted authentication, full incident UI, approval-controlled
+remediation execution, recovery verification, Terraform/AWS deployment, and CI.
 
-## Repository layout
+## Backend Module Map
+
+```text
+datapulse/
+├── core/              configuration, database, logging, middleware, observability
+├── api/               FastAPI composition, routers, dependencies, probes
+├── adapters/          Kafka, object storage, bounded HTTP, Kubernetes, provider adapters
+├── modules/
+│   ├── audit/         append-only audit records
+│   ├── catalog/       dependency graph versions
+│   ├── health/        application health contracts
+│   ├── incidents/     incident state, events, impact traversal
+│   ├── investigation/ evidence-backed reports and root cause analysis
+│   ├── simulation/    synthetic audience and failure scenarios
+│   └── telemetry/     ingestion receipts, ETL, reliability evidence and rules
+└── workflows/         cross-module application workflows
+```
+
+Modules communicate through public contracts and services. Cross-module ORM access,
+direct writes into another module's tables, and separate business services are
+intentionally avoided.
+
+## Repository Layout
 
 ```text
 nielsen-datapulse-ai/
 ├── apps/
-│   ├── frontend/
-│   └── backend/
+│   ├── frontend/              Next.js operator workspace
+│   └── backend/               FastAPI modular monolith
 ├── infrastructure/
-│   ├── docker/
-│   ├── kubernetes/
-│   ├── terraform/
-│   └── monitoring/
+│   ├── docker/                Compose and application images
+│   ├── kubernetes/            Local RBAC support manifests
+│   └── monitoring/            Prometheus, Grafana, Loki configuration
 ├── specs/
-│   ├── requirements/
-│   ├── architecture/
-│   └── features/
-├── tests/
-│   ├── unit/
-│   ├── integration/
-│   ├── e2e/
-│   └── failure-scenarios/
+│   ├── requirements/          Product, functional, non-functional requirements
+│   ├── architecture/          System, data flow, security, stack, module design
+│   └── features/              Feature-level specifications
 ├── docs/
-│   ├── architecture/
-│   ├── decisions/
-│   ├── development/
-│   ├── operations/
-│   ├── testing/
-│   └── research/
-├── scripts/
-├── .github/
-│   └── workflows/
-├── .gitignore
-├── AGENTS.md
-└── README.md
+│   ├── decisions/             Architecture decision records
+│   ├── development/           Operator and developer runbooks
+│   └── testing/               Verification evidence
+├── scripts/                   Local Compose and Kubernetes orchestration helpers
+└── tests/                     Backend, integration, infrastructure tests
 ```
 
-Unimplemented directories retain `.gitkeep` placeholders. The backend package at
-`apps/backend/src/datapulse` separates core configuration, versioned API routing,
-and the health module. Business modules follow later feature specifications.
+## Technology Stack
 
-## Engineering specifications
-
-| Document | Scope |
+| Layer | Technologies |
 | --- | --- |
-| [Product requirements](specs/requirements/PRODUCT_REQUIREMENTS.md) | Purpose, users, scope, source evidence, and explicit assumptions |
-| [Functional requirements](specs/requirements/FUNCTIONAL_REQUIREMENTS.md) | Capabilities, acceptance cases, state rules, AI responsibilities, failure scenarios |
-| [Non-functional requirements](specs/requirements/NON_FUNCTIONAL_REQUIREMENTS.md) | Proposed quality targets, observability, retention, and testing strategy |
-| [System architecture](specs/architecture/SYSTEM_ARCHITECTURE.md) | Decision register, database strategy, runtime and infrastructure design |
-| [Modular monolith](specs/architecture/MODULAR_MONOLITH.md) | Module ownership, interfaces, dependency rules, and transactions |
-| [Data flow](specs/architecture/DATA_FLOW.md) | Synthetic pipeline, ingestion, investigation, approval, execution, and recovery |
-| [Technology stack](specs/architecture/TECH_STACK.md) | Selected/proposed technologies and introduction gates |
-| [Security architecture](specs/architecture/SECURITY_ARCHITECTURE.md) | Trust boundaries, access, secrets, AI tools, and remediation controls |
-| [Development roadmap](specs/DEVELOPMENT_ROADMAP.md) | Dependencies, phase order, unresolved choices, and exit criteria |
-| [ADR-0001](docs/decisions/ADR-0001-modular-monolith.md) | Modular monolith rationale, alternatives, consequences, and enforcement |
+| Frontend | Next.js, React, TypeScript, Tailwind CSS, shadcn/ui |
+| Backend | Python, FastAPI, Pydantic, SQLAlchemy, Alembic |
+| Data | PostgreSQL, Redpanda/Kafka API, MinIO |
+| Infrastructure | Docker, Docker Compose, kind Kubernetes |
+| Observability | Prometheus, Grafana, Loki, OpenTelemetry |
+| AI workflow | Evidence-based orchestration, tool calling, optional provider adapter |
+| Testing | pytest, Ruff, mypy, Vitest, Testing Library, Playwright |
 
-These describe project decisions and planned capabilities, not Nielsen production
-architecture. Numeric targets are proposed and have not been measured. Implemented
-scope is recorded in feature specifications.
+## Documentation
 
-## Development workflow
+| Document | Purpose |
+| --- | --- |
+| [Local Setup And Run Guide](docs/development/LOCAL_SETUP_RUN.md) | Practical end-to-end local runbook |
+| [Local Development](docs/development/LOCAL_DEVELOPMENT.md) | Backend/frontend development commands and checks |
+| [Streaming Infrastructure](docs/development/STREAMING_INFRASTRUCTURE.md) | Compose-based Redpanda, PostgreSQL, MinIO workflow |
+| [ETL Processing](docs/development/ETL_PROCESSING.md) | Dataset job operation and publication behavior |
+| [Data Reliability](docs/development/DATA_RELIABILITY.md) | Reliability rules, incidents, and interpretation |
+| [AI Investigation](docs/development/AI_INVESTIGATION.md) | Evidence-based investigation workflow |
+| [Root Cause Analysis](docs/development/ROOT_CAUSE_ANALYSIS.md) | Temporal RCA and downstream impact workflow |
+| [Local Kubernetes](docs/development/LOCAL_KUBERNETES.md) | Staged Kubernetes and observability exercise |
+| [System Architecture](specs/architecture/SYSTEM_ARCHITECTURE.md) | Architecture decisions and runtime design |
+| [Modular Monolith ADR](docs/decisions/ADR-0001-modular-monolith.md) | Rationale for avoiding microservices |
 
-Read [AGENTS.md](AGENTS.md) and the applicable specification before making changes.
-The initial scope is defined in the
-[project foundation specification](specs/requirements/001-project-foundation.md).
+## Development Rules
 
-1. Inspect existing code and instructions; identify dependencies and prepare a plan.
-2. Implement one specified feature with automated tests for important capabilities.
-3. Run relevant checks, inspect the changes, and update documentation.
-4. Create a focused local Conventional Commit and report its hash, detailed changes,
-   and verification results. Push only when explicitly requested by the user.
+Before changing code, read [AGENTS.md](AGENTS.md) and the relevant specification.
+Every meaningful change should be implemented with tests, verified honestly, and
+committed locally using Conventional Commits. Do not push unless explicitly asked.
 
-Keep secrets, credentials, and environment files out of Git. Use environment
-variables for configuration, apply least privilege, and require approval for
-potentially disruptive infrastructure actions. Remediation must be approval
-controlled, and AI investigations must be supported by evidence.
-
-Start the backend from `apps/backend` with `uv sync --frozen`, then
-`uv run uvicorn datapulse.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log`.
-In a second terminal, run `npm ci` and `npm run dev` from `apps/frontend`, then open
-[the workspace](http://127.0.0.1:3000). The defaults connect these two processes.
-The [development guide](docs/development/LOCAL_DEVELOPMENT.md) documents the full
-test suite and production build. Never report tests or performance results that
-were not run or measured.
+Do not commit secrets, `.env` files, generated local credentials, or infrastructure
+state. Local credentials are generated under ignored `.local/` files.
 
 ## License
 
