@@ -23,6 +23,11 @@ transformation/enrichment, exact completeness, durable jobs/history and dataset
 publication under [feature 006](features/006-etl-processing.md). Identity/catalog,
 continuous scheduling and general quality/observability features remain deferred.
 
+Prompt 07 implements the local observability subset of P5 and Kubernetes exercise
+from P9: staged deployments, bounded metrics/logs, Grafana dashboards and synthetic
+failure/recovery checks. See [feature 007](features/007-kubernetes-observability.md).
+This does not complete incident management, hosted security, AWS or production SLOs.
+
 ## Delivery rules
 
 Use [AGENTS.md](../AGENTS.md) and the

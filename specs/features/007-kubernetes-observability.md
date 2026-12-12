@@ -37,7 +37,7 @@ Runtime pods do not receive owner credentials. Disable service account mounting
 except Prometheus, whose read-only role accesses node discovery and node metrics.
 Do not grant node proxy, secrets, exec or mutation permissions. Kubelet metrics TLS
 must be verified against its local public certificate rather than skipping checks.
-All workloads need requests/limits, liveness/readiness, bounded persistent volumes,
+All workloads need requests/limits, liveness/readiness, explicit PVC size requests,
 non-root where supported, dropped capabilities and no privilege escalation.
 
 Single replica data stores use Recreate deployment strategy with PVCs; this is a
@@ -46,6 +46,8 @@ readiness checks database/schema. Consumer liveness checks process execution whi
 readiness checks fresh assigned heartbeat. No restart storm on database outage.
 Local network isolation uses a dedicated cluster and private ClusterIP services;
 kind's default CNI does not enforce NetworkPolicy. Hosted isolation remains deferred.
+Kind local-path PVC sizes are not enforced disk quotas; monitoring retention and
+host capacity checks bound the local demonstration operationally.
 
 ## Signals and cardinality
 
@@ -92,3 +94,12 @@ any unrelated containers stopped with approval. Never push; commit each feature.
 - [OpenTelemetry Python exporters](https://opentelemetry.io/docs/languages/python/exporters/)
 - [Loki native OTLP ingestion](https://grafana.com/docs/loki/latest/send-data/otel/)
 - [Prometheus configuration](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)
+
+## Verified implementation
+
+Completed with 97 backend tests, 33 frontend tests, eight infrastructure tests,
+Prometheus rule tests and Loki configuration validation. The live dedicated cluster
+demonstrated all requested signals, healthy Grafana data sources, synthetic ETL and
+consumer failure alerts, consumer recovery and dataset/history persistence across
+a node restart. See [evidence and limitations](../../docs/testing/KUBERNETES_OBSERVABILITY.md)
+and the [operator guide](../../docs/development/LOCAL_KUBERNETES.md).

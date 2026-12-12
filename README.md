@@ -34,6 +34,12 @@ published to MinIO after successful processing. See the
 [ETL operator guide](docs/development/ETL_PROCESSING.md) for the end-to-end demo
 and explicit submit/run/show commands.
 
+A dedicated local Kubernetes deployment now includes Prometheus, Grafana, Loki and
+OpenTelemetry. Its reliability dashboard covers resource use, requests, consumer
+lag, throughput and ETL failures, with verified synthetic failure detection and
+recovery. Use the [staged Kubernetes guide](docs/development/LOCAL_KUBERNETES.md)
+and [verification evidence](docs/testing/KUBERNETES_OBSERVABILITY.md).
+
 The dashboard health indicator still describes the application process only.
 Pipeline registration, incident investigation, AI, remediation, and CI remain
 later work. No real Nielsen data or fabricated dashboard metrics are used.
@@ -73,7 +79,8 @@ dependencies and will be added only as needed.
 | CI/CD | GitHub Actions |
 
 Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Python, FastAPI, Pydantic,
-SQLAlchemy, Alembic, PostgreSQL, Redpanda, MinIO, Docker and Compose are implemented
+SQLAlchemy, Alembic, PostgreSQL, Redpanda, MinIO, Docker, Compose, Kubernetes,
+Prometheus, Grafana, Loki and OpenTelemetry are implemented
 for the current foundation. Remaining technologies are staged proposals;
 their presence in this table does not imply implementation.
 

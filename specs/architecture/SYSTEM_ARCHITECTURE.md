@@ -24,6 +24,7 @@ permission to select it silently while coding.
 | D-10 | OpenTelemetry instrumentation, structured logs, later Prometheus/Grafana/Loki | [TECH_STACK.md](TECH_STACK.md); bounded and access-controlled telemetry. |
 | D-11 | Shared API/event contracts and minimal shared domain primitives; module-owned persistence models | [MODULAR_MONOLITH.md](MODULAR_MONOLITH.md); prevent accidental cross-module coupling. |
 | D-12 | Secrets via environment/managed injection, synthetic data, versioned tests and restore evidence | [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md) and [NFRs](../requirements/NON_FUNCTIONAL_REQUIREMENTS.md). |
+| D-13 | Dedicated staged local Kubernetes, bounded Prometheus metrics, native OTLP logs and Grafana dashboards | [ADR-0003](../../docs/decisions/ADR-0003-local-kubernetes-observability.md); resource-aware deployment and explicit telemetry gaps. |
 
 ## Logical system view
 
