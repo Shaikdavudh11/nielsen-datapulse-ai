@@ -1,0 +1,27 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Header, Query, Response
+from pydantic import BaseModel, ConfigDict
+
+from datapulse.api.dependencies import HealthDependency
+from datapulse.core.errors import ERROR_RESPONSES
+from datapulse.modules.health.contracts import HealthResponse
+
+router = APIRouter(prefix="/api/v1", responses=ERROR_RESPONSES)
+
+
+class HealthQuery(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+@router.get("/health", tags=["health"], response_model=HealthResponse, operation_id="get_health")
+async def get_health(
+    response: Response,
+    health: HealthDependency,
+    query: Annotated[HealthQuery, Query()],
+    request_id: Annotated[UUID | None, Header(alias="X-Request-ID")] = None,
+) -> HealthResponse:
+    """Application readiness only; database and pipeline health are not yet implemented."""
+    response.headers["Cache-Control"] = "no-store"
+    return health.snapshot()

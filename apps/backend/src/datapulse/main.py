@@ -1,0 +1,85 @@
+"""Composition root for the single FastAPI modular monolith."""
+
+import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+from importlib.metadata import version
+
+from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
+from pydantic_settings import SettingsError
+from starlette.exceptions import HTTPException
+
+from datapulse.api.probes import router as probes_router
+from datapulse.api.v1.router import router as api_router
+from datapulse.core.config import Settings
+from datapulse.core.errors import (
+    ApplicationError,
+    application_error_handler,
+    http_error_handler,
+    validation_error_handler,
+)
+from datapulse.core.logging import configure_logging
+from datapulse.core.middleware import (
+    ApplicationCORSMiddleware,
+    RequestContextMiddleware,
+    SafeErrorsMiddleware,
+)
+from datapulse.modules.health.service import ApplicationState
+
+logger = logging.getLogger("datapulse.lifecycle")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    try:
+        settings = settings or Settings()
+    except (ValidationError, SettingsError):
+        raise RuntimeError(
+            "Invalid DATAPULSE configuration. Review documented environment settings."
+        ) from None
+    configure_logging(settings.log_level)
+    state = ApplicationState()
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        state.ready = True
+        logger.info("application.started")
+        try:
+            yield
+        finally:
+            state.ready = False
+            logger.info("application.stopped")
+
+    app = FastAPI(
+        title="Nielsen DataPulse AI API",
+        description=(
+            "Independent portfolio project. Application health only; no Nielsen system access."
+        ),
+        version=version("nielsen-datapulse-backend"),
+        lifespan=lifespan,
+        docs_url="/docs" if settings.expose_docs else None,
+        redoc_url="/redoc" if settings.expose_docs else None,
+        openapi_url="/openapi.json" if settings.expose_docs else None,
+        redirect_slashes=False,
+    )
+    app.state.settings = settings
+    app.state.lifecycle = state
+    app.add_exception_handler(ApplicationError, application_error_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(RequestValidationError, validation_error_handler)  # type: ignore[arg-type]
+    app.add_exception_handler(HTTPException, http_error_handler)  # type: ignore[arg-type]
+    app.include_router(probes_router)
+    app.include_router(api_router)
+    app.add_middleware(SafeErrorsMiddleware)
+    # CORS wraps context/error handling so error responses also receive CORS headers.
+    app.add_middleware(
+        ApplicationCORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET"],
+        allow_headers=["Accept", "Content-Type", "X-Request-ID"],
+        expose_headers=["X-Request-ID"],
+    )
+    # Outermost application middleware correlates even CORS preflight responses.
+    app.add_middleware(RequestContextMiddleware)
+    return app
