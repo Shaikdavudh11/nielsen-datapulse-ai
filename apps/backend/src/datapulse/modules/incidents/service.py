@@ -1,6 +1,7 @@
 """Only trusted internal observations enter here; no unauthenticated mutation route."""
 
 import json
+from datetime import datetime
 from hashlib import sha256
 from typing import Any
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -13,6 +14,8 @@ from datapulse.modules.incidents.contracts import (
     Decision,
     EvaluationReport,
     IncidentView,
+    RelatedEvaluation,
+    RelatedHistory,
     Transition,
 )
 from datapulse.modules.incidents.models import Incident, IncidentEvent
@@ -134,3 +137,20 @@ class IncidentService:
         if not 1 <= limit <= 100:
             raise ValueError("Invalid history query")
         return self.repository.history(incident_id, limit)
+
+    def related(self, incident_id: UUID, start: datetime, end: datetime) -> RelatedHistory:
+        if not start.tzinfo or not end.tzinfo or not 0 <= (end - start).total_seconds() <= 4200:
+            raise ValueError("Invalid correlation window")
+        incident = self.get(incident_id)
+        rows = self.repository.related(incident.group, incident.job_id, start, end)
+        return RelatedHistory(
+            records=[
+                RelatedEvaluation(
+                    id=row.id,
+                    result=RuleResult.model_validate(row.result),
+                    snapshot=ReliabilitySnapshot.model_validate(row.evidence),
+                )
+                for row in rows[:40]
+            ],
+            truncated=len(rows) > 40,
+        )

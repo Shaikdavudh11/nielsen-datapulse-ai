@@ -4,7 +4,20 @@ from uuid import UUID
 from pydantic import AwareDatetime, BaseModel, ConfigDict
 
 from datapulse.core.reliability_config import RuleName
-from datapulse.modules.telemetry.public import RuleResult
+from datapulse.modules.telemetry.public import ReliabilitySnapshot, RuleResult
+
+
+class RelatedEvaluation(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    id: UUID
+    result: RuleResult
+    snapshot: ReliabilitySnapshot
+
+
+class RelatedHistory(BaseModel):
+    records: list[RelatedEvaluation]
+    truncated: bool
+
 
 Transition = Literal["opened", "correlated", "cleared", "unchanged", "ignored"]
 

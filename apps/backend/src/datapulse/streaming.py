@@ -97,7 +97,7 @@ def consume(settings: Settings) -> None:
                 last_check = monotonic()
     except Exception:
         status = "failed"
-        logger.error("consumer.failed")
+        logger.error("consumer.failed", extra={"group": settings.kafka_group})
         raise RuntimeError(
             "Consumer stopped; input offset was not advanced for failed work"
         ) from None

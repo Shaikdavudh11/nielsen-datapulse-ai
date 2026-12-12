@@ -61,3 +61,21 @@ class IncidentRepository:
             )
             for row in rows
         ]
+
+    def related(
+        self, group: str, job_id: UUID | None, start: datetime, end: datetime
+    ) -> list[IncidentEvent]:
+        return list(
+            self.session.scalars(
+                select(IncidentEvent)
+                .join(Incident, Incident.id == IncidentEvent.incident_id)
+                .where(
+                    Incident.group == group,
+                    (Incident.job_id.is_(None) | (Incident.job_id == job_id)),
+                    IncidentEvent.observed_at >= start,
+                    IncidentEvent.observed_at <= end,
+                )
+                .order_by(IncidentEvent.observed_at, IncidentEvent.id)
+                .limit(41)
+            )
+        )

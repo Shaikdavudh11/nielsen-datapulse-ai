@@ -1,0 +1,34 @@
+# Opt-in only. Not applied by the default deployment stages.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: root-cause-reader
+  namespace: datapulse
+automountServiceAccountToken: false
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: root-cause-reader
+  namespace: datapulse
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "events"]
+    verbs: ["get", "list"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: root-cause-reader
+  namespace: datapulse
+subjects:
+  - kind: ServiceAccount
+    name: root-cause-reader
+    namespace: datapulse
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: root-cause-reader

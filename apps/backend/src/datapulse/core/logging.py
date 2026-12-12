@@ -31,6 +31,7 @@ class JsonFormatter(logging.Formatter):
             "span_id",
             "job_id",
             "state",
+            "group",
         ):
             if hasattr(record, field):
                 payload[field] = getattr(record, field)

@@ -125,3 +125,13 @@ add at most 15, intervening health removes up to 50, and a post-failure mechanis
 loses 40. Scores are clamped to 0–100; deployment association is capped at 50.
 Probable requires direct mechanism support, score >= 60, non-late occurrence and
 observed primary failure. Exact factors and citations are retained in each result.
+
+Collection checkpoint: saved related evaluations are scoped by consumer group and
+bound job; their original values/thresholds are retained. ETL history is job-bound.
+Opt-in Prometheus/Loki and Kubernetes event/ReplicaSet readers use fixed targets,
+bounded GETs and safe projections. Ambiguous generic Kubernetes `BackOff` events
+are not classified from arbitrary message text. Runtime retention is at most eight
+observations per category (first seven plus latest, with explicit truncation),
+within the report storage budget. Thirteen source tests, eight correlation tests,
+three architecture checks, two PostgreSQL collection tests, Ruff and mypy passed.
+Live monitoring/Kubernetes readers have not been exercised against a running cluster.
