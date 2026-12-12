@@ -40,6 +40,13 @@ lag, throughput and ETL failures, with verified synthetic failure detection and
 recovery. Use the [staged Kubernetes guide](docs/development/LOCAL_KUBERNETES.md)
 and [verification evidence](docs/testing/KUBERNETES_OBSERVABILITY.md).
 
+Deterministic reliability intelligence now detects lag, freshness, ETL failures,
+schema drift, duplicates, missing records, low throughput and incomplete datasets.
+Configurable rules generate correlated incidents with immutable evidence and atomic
+audit; healthy measurements do not bypass recovery verification. See the
+[reliability operator guide](docs/development/DATA_RELIABILITY.md) and
+[test evidence](docs/testing/DATA_RELIABILITY.md).
+
 The dashboard health indicator still describes the application process only.
 Pipeline registration, incident investigation, AI, remediation, and CI remain
 later work. No real Nielsen data or fabricated dashboard metrics are used.

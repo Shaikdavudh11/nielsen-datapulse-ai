@@ -87,7 +87,7 @@ unknown/stale evidence and schema classification. PostgreSQL tests cover migrati
 round-trip, coordinate replay, cross-window duplicates, snapshot measurements,
 durable incidents, concurrent correlation, stale replay, condition clearing/recurrence and
 rollback. A deterministic synthetic scenario demonstrates each classification and
-healthy recovery through the real persistence workflow. Existing backend tests,
+healthy condition clearing through the real persistence workflow. Existing backend tests,
 static typing, module boundaries and secret scanning must pass. Report actual
 results; keep all commits local and do not start resource-heavy Kubernetes workloads
 for database-only verification.
@@ -118,3 +118,10 @@ resolution. The initial implementation's automatic resolution was identified in
 review and is superseded by condition-cleared evidence with incidents still open.
 FR-14 requires atomic audit through the audit module; this is part of the incident
 workflow, not a new identity or remediation implementation.
+
+Final acceptance: 165 backend tests passed with real disposable PostgreSQL and no
+skips. The synthetic ingestion/ETL-to-incident demonstration persisted all eight
+classifications, ignored repeat evaluation and recorded healthy condition clearing
+without incident resolution. Ruff/format, strict mypy, migration metadata/round-trip
+and module boundaries passed. Detailed scope and corrections are recorded in the
+[verification report](../../docs/testing/DATA_RELIABILITY.md).

@@ -28,6 +28,12 @@ from P9: staged deployments, bounded metrics/logs, Grafana dashboards and synthe
 failure/recovery checks. See [feature 007](features/007-kubernetes-observability.md).
 This does not complete incident management, hosted security, AWS or production SLOs.
 
+Prompt 08 adds deterministic telemetry rules and the detection/correlation subset
+of incident management under [feature 008](features/008-data-reliability.md).
+Eight configurable detections, durable evidence, atomic audit and a local operator
+CLI are implemented. Identity, incident UI, full lifecycle/verification, impact
+analysis, continuous scheduling and AI remain deferred.
+
 ## Delivery rules
 
 Use [AGENTS.md](../AGENTS.md) and the

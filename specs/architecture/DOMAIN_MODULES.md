@@ -71,3 +71,12 @@ uses an internal monotonically increasing integer key to order transitions;
 business job identities remain UUIDs. See
 [feature 006](../features/006-etl-processing.md) and
 [ADR-0002](../../docs/decisions/ADR-0002-durable-dataset-publication.md).
+
+Prompt 08 introduces telemetry-owned immutable delivery evidence and first-storage
+completion timestamps, plus incidents-owned Incident and IncidentEvent tables.
+The fixed synthetic pipeline/group and optional job UUID form the correlation
+scope until the catalogue exists. Telemetry exports typed snapshots and pure rule
+results; incidents never imports telemetry ORM models or repositories. Incident
+changes and audit records share one transaction through audit's public interface.
+Healthy measurements clear a condition only; full incident resolution remains
+gated by the later verification workflow. See [feature 008](../features/008-data-reliability.md).
