@@ -151,3 +151,84 @@ def test_consumer_health_requires_fresh_assigned_heartbeat(database):
     assert repo.health("test-group").status == "unavailable"
     repo.heartbeat("test-group", "running", 0, None, 5, 1)
     assert repo.health("test-group").status == "unavailable"
+
+
+def job_request():
+    from datapulse.modules.telemetry.etl import DatasetRequest, EventRef
+
+    return DatasetRequest(
+        job_id=uuid4(), events=[EventRef(source_id="synthetic-source-1", event_id=uuid4())]
+    )
+
+
+def test_job_states_idempotency_and_history(database):
+    from datapulse.modules.telemetry.jobs import JobRepository, JobUnavailable
+
+    db, _, _ = database
+    repo = JobRepository(db)
+    request = job_request()
+    assert repo.submit(request) == repo.submit(request)
+    assert len(repo.inspect(request.job_id)["history"]) == 1
+    claim = repo.claim(request.job_id)
+    with pytest.raises(JobUnavailable):
+        repo.claim(request.job_id)
+    with pytest.raises(JobUnavailable):
+        repo.finish(request.job_id, uuid4(), key="x", digest="a" * 64)
+    repo.finish(request.job_id, claim[1], code="dependency_failure")
+    assert repo.inspect(request.job_id)["state"] == "retrying"
+    with pytest.raises(JobUnavailable):
+        repo.claim(request.job_id)
+    with db.transaction() as session:
+        session.execute(
+            text("UPDATE telemetry_processing_jobs SET available_at=now() WHERE id=:id"),
+            {"id": request.job_id},
+        )
+    claim = repo.claim(request.job_id)
+    repo.finish(request.job_id, claim[1], key="processed/datasets/test.json", digest="a" * 64)
+    result = repo.inspect(request.job_id)
+    assert result["state"] == "completed" and result["finished_at"]
+    assert [h["state"] for h in result["history"]] == [
+        "pending",
+        "running",
+        "retrying",
+        "running",
+        "completed",
+    ]
+    assert repo.claim(request.job_id) is None
+    with pytest.raises(ValueError):
+        repo.submit(request.model_copy(update={"events": job_request().events}))
+    with pytest.raises(DBAPIError), db.transaction() as session:
+        session.execute(text("DELETE FROM telemetry_job_history"))
+
+
+def test_job_lease_fencing_and_retry_exhaustion(database):
+    from datapulse.modules.telemetry.jobs import JobRepository, JobUnavailable
+
+    db, _, _ = database
+    repo = JobRepository(db)
+    request = job_request()
+    repo.submit(request)
+    old = repo.claim(request.job_id)
+    with db.transaction() as session:
+        session.execute(
+            text(
+                "UPDATE telemetry_processing_jobs "
+                "SET lease_until=now()-interval '1 second' WHERE id=:id"
+            ),
+            {"id": request.job_id},
+        )
+    new = repo.claim(request.job_id)
+    assert old[1] != new[1]
+    with pytest.raises(JobUnavailable):
+        repo.finish(request.job_id, old[1], key="old", digest="a" * 64)
+    repo.finish(request.job_id, new[1], code="dependency_failure")
+    with db.transaction() as session:
+        session.execute(
+            text("UPDATE telemetry_processing_jobs SET available_at=now() WHERE id=:id"),
+            {"id": request.job_id},
+        )
+    last = repo.claim(request.job_id)
+    repo.finish(request.job_id, last[1], code="dependency_failure")
+    assert repo.inspect(request.job_id)["state"] == "failed"
+    assert repo.inspect(request.job_id)["attempt"] == 3
+    assert repo.claim(request.job_id) is None
