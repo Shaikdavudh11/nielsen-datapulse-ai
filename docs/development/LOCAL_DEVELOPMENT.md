@@ -215,3 +215,10 @@ features. Runtime roles need SELECT/INSERT on `audit_logs` and SELECT on
 `alembic_version`; DDL ownership belongs to the migration role. PostgreSQL owners
 can disable triggers, so this is append-only application storage, not tamper-proof
 forensics. Read `specs/architecture/DOMAIN_MODULES.md` for deferred entity gates.
+
+## Synthetic streaming stack (Prompt 05)
+
+See [the streaming infrastructure guide](STREAMING_INFRASTRUCTURE.md) for the
+Compose-based PostgreSQL/Redpanda/MinIO setup, event generation, same-backend consumer,
+DLQ semantics, API health and persistent-volume lifecycle. The original local
+frontend/backend workflow remains available without these infrastructure services.

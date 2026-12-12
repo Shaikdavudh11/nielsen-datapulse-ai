@@ -1,6 +1,11 @@
 # Data flow
 
 Status: design for synthetic project data, not Nielsen production pipelines.
+Prompt 05 explicitly introduces the Kafka/MinIO portion early under
+[feature 005](../features/005-synthetic-data-infrastructure.md). Implemented flow:
+strict synthetic event -> Redpanda -> telemetry receipt reservation -> MinIO JSON
+artifact -> stored receipt -> committed offset. The broader authenticated
+control-plane ingestion, incident and remediation flows below remain designs.
 Refer to [FUNCTIONAL_REQUIREMENTS.md](../requirements/FUNCTIONAL_REQUIREMENTS.md)
 for FR/FS IDs and [SYSTEM_ARCHITECTURE.md](SYSTEM_ARCHITECTURE.md) for storage ownership.
 

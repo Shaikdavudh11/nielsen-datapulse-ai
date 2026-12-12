@@ -1,0 +1,117 @@
+name: nielsen-datapulse-ai
+
+x-runtime: &runtime
+  DATAPULSE_DATABASE_URL: postgresql+psycopg://datapulse_app:${APP_DATABASE_PASSWORD:?Run scripts/local_stack.py init}@postgres:5432/datapulse
+  DATAPULSE_KAFKA_BOOTSTRAP_SERVERS: redpanda:9092
+  DATAPULSE_OBJECT_ENDPOINT: minio:9000
+  DATAPULSE_OBJECT_ACCESS_KEY: datapulse-pipeline
+  DATAPULSE_OBJECT_SECRET_KEY: ${OBJECT_SECRET_KEY:?Run scripts/local_stack.py init}
+  DATAPULSE_LOG_LEVEL: WARNING
+
+x-backend: &backend
+  image: nielsen-datapulse-backend:p05
+  build:
+    context: ../..
+    dockerfile: infrastructure/docker/Backend.Dockerfile
+  environment: *runtime
+  init: true
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  postgres:
+    image: postgres:17.7-alpine@sha256:bb377b7239d2774ac8cc76f481596ce96c5a6b5e9d141f6d0a0ee371a6e7c0f2
+    environment:
+      POSTGRES_USER: datapulse_owner
+      POSTGRES_DB: datapulse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run scripts/local_stack.py init}
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U datapulse_owner -d datapulse"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:v26.2.7@sha256:43545ee03966431f5451e0b3c1e651b39fbe3eb383360220311021f50133b649
+    command:
+      - redpanda
+      - start
+      - --mode=dev-container
+      - --smp=1
+      - --memory=768M
+      - --reserve-memory=0M
+      - --node-id=0
+      - --kafka-addr=internal://0.0.0.0:9092,external://0.0.0.0:19092
+      - --advertise-kafka-addr=internal://redpanda:9092,external://127.0.0.1:19092
+      - --unsafe-bypass-fsync=false
+    ports: ["127.0.0.1:19092:19092"]
+    volumes: ["redpanda-data:/var/lib/redpanda/data"]
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "info", "-X", "brokers=127.0.0.1:9092"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  minio:
+    image: nielsen-datapulse-minio:p05
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/MinIO.Dockerfile
+    environment:
+      MINIO_ROOT_USER: datapulse-local-admin
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Run scripts/local_stack.py init}
+    volumes: ["minio-data:/data"]
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:9000/minio/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  bootstrap:
+    <<: *backend
+    command: ["python", "-m", "datapulse.bootstrap"]
+    environment:
+      <<: *runtime
+      BOOTSTRAP_DATABASE_URL: postgresql+psycopg://datapulse_owner:${POSTGRES_PASSWORD}@postgres:5432/datapulse
+      APP_DATABASE_PASSWORD: ${APP_DATABASE_PASSWORD}
+      MINIO_ROOT_USER: datapulse-local-admin
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    depends_on:
+      postgres: {condition: service_healthy}
+      redpanda: {condition: service_healthy}
+      minio: {condition: service_healthy}
+    restart: "no"
+
+  api:
+    <<: *backend
+    ports: ["127.0.0.1:18000:8000"]
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/database', timeout=5)"]
+      interval: 10s
+      timeout: 6s
+      retries: 10
+    restart: unless-stopped
+
+  consumer:
+    <<: *backend
+    command: ["python", "-m", "datapulse.cli", "consume"]
+    depends_on:
+      bootstrap: {condition: service_completed_successfully}
+    healthcheck:
+      test: ["CMD", "python", "-m", "datapulse.consumer_check"]
+      interval: 10s
+      timeout: 6s
+      start_period: 30s
+      retries: 5
+    stop_grace_period: 60s
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  redpanda-data:
+  minio-data:

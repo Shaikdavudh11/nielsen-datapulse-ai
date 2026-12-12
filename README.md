@@ -23,9 +23,14 @@ an independent database probe, and internal append-only audit persistence. See t
 [domain map](specs/architecture/DOMAIN_MODULES.md) and
 [database verification](docs/testing/DATABASE_FOUNDATION.md).
 
-The dashboard health indicator describes the application process only. Business persistence,
-pipeline monitoring, AI investigation, remediation, infrastructure provisioning,
-and CI remain later specified work. No pipeline metrics are simulated.
+Synthetic streaming is implemented with Redpanda, PostgreSQL receipts, MinIO
+processed objects, retries, a redacted DLQ, and consumer monitoring. Use the
+[streaming infrastructure guide](docs/development/STREAMING_INFRASTRUCTURE.md)
+for Compose startup, generation, verification, and safe shutdown.
+
+The dashboard health indicator still describes the application process only.
+Pipeline registration, incident investigation, AI, remediation, and CI remain
+later work. No real Nielsen data or fabricated dashboard metrics are used.
 
 See [local development](docs/development/LOCAL_DEVELOPMENT.md) for installation,
 configuration, startup, generated API contracts, and test commands. Prompt 03 scope
@@ -61,8 +66,9 @@ dependencies and will be added only as needed.
 | AI | LLM APIs, tool calling, MCP, evidence-based agent orchestration |
 | CI/CD | GitHub Actions |
 
-Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Python, FastAPI, and Pydantic
-are installed for the foundation. Remaining technologies are staged proposals;
+Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Python, FastAPI, Pydantic,
+SQLAlchemy, Alembic, PostgreSQL, Redpanda, MinIO, Docker and Compose are implemented
+for the current foundation. Remaining technologies are staged proposals;
 their presence in this table does not imply implementation.
 
 ## Repository layout

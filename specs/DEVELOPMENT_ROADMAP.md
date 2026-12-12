@@ -13,6 +13,11 @@ SQLAlchemy/Alembic, audit persistence, and module boundary checks under
 [feature 004](features/004-database-domain-foundation.md). Compose and CI still
 remain; the whole P2 exit gate is not yet satisfied.
 
+Prompt 05 explicitly advances synthetic Kafka/MinIO infrastructure from P8 and
+adds Compose from P2. These do not imply completion of intervening identity,
+incident, AI or remediation features. See
+[feature 005](features/005-synthetic-data-infrastructure.md).
+
 ## Delivery rules
 
 Use [AGENTS.md](../AGENTS.md) and the

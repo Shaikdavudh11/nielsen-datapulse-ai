@@ -12,6 +12,13 @@ locked in `apps/backend/uv.lock`; frontend dependencies in
 health contract, and local test tooling are installed. Other introduction gates
 below remain plans.
 
+Prompt 05 selects Redpanda for local Kafka-compatible transport, confluent-kafka
+for protocol clients and MinIO for local processed objects. The official archived
+MinIO source is compiled at a pinned revision; no maintained production distribution
+is claimed. Docker image digests, source revision and the one Python lockfile are
+tracked. Hosted deployment remains deferred. See
+[feature 005](../features/005-synthetic-data-infrastructure.md).
+
 ## Selection rules
 
 The master brief mandates Next.js, a primary FastAPI backend, and one PostgreSQL
@@ -36,8 +43,8 @@ approval; this phase does not add `LICENSE`.
 | Contracts | Pydantic — selected baseline | Central settings and validated API/event DTOs; model validation does not replace authorisation. | P2 |
 | Persistence | PostgreSQL, SQLAlchemy, Alembic — selected baseline | One relational authority, transaction/unit-of-work abstractions, coordinated migrations. | P2 |
 | Durable background work | PostgreSQL job/outbox tables and backend runner — selected design | Avoid adding Redis/Celery or a second business application; transactionally record work. | P4 |
-| Streaming | Apache Kafka or Redpanda — selection deferred | Kafka-compatible synthetic streaming scenario and consumer lag/replay exercises. Compare resource use, API behaviour, licensing, and pinned-client compatibility before choosing one. | P8 |
-| Artifact storage | MinIO — proposed | Local object-storage adapter for synthetic artifacts and larger redacted evidence. Confirm available distribution, licensing, and operations before adoption. | P8 |
+| Streaming | Redpanda — implemented locally; standard Kafka client | Synthetic audience delivery, consumer lag, replay and DLQ exercises. Apache Kafka broker verification is deferred. | Prompt 05 advances this portion of P8 |
+| Artifact storage | MinIO — implemented locally from pinned official source | Private processed JSON objects, limited runtime credentials; archived upstream and AGPL license documented. | Prompt 05 advances this portion of P8 |
 | Local infrastructure | Docker, Docker Compose — selected baseline | Reproducible dependencies and optional infrastructure profiles. | P2, profiles added with features |
 | Telemetry | OpenTelemetry — selected baseline | Correlation and instrumentation in application/worker; no dedicated tracing database required initially. | P4 |
 | Metrics and views | Prometheus, Grafana — proposed | Scrape bounded operational metrics and inspect health/rule behaviour. | P5 |
