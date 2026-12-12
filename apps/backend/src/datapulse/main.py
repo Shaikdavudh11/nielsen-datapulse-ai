@@ -5,8 +5,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from importlib.metadata import version
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Response
 from fastapi.exceptions import RequestValidationError
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from pydantic import ValidationError
 from pydantic_settings import SettingsError
 from starlette.exceptions import HTTPException
@@ -27,7 +28,9 @@ from datapulse.core.middleware import (
     RequestContextMiddleware,
     SafeErrorsMiddleware,
 )
+from datapulse.core.observability import DomainCollector, Observability
 from datapulse.modules.health.service import ApplicationState
+from datapulse.modules.telemetry.observations import snapshot
 from datapulse.modules.telemetry.repository import TelemetryRepository
 
 logger = logging.getLogger("datapulse.lifecycle")
@@ -46,6 +49,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.database = Database(settings) if settings.database_url else None
+        app.state.observability = Observability(settings.otlp_logs_endpoint)
+        app.state.observability.registry.register(
+            DomainCollector(lambda: snapshot(app.state.database, settings.kafka_group))
+        )
         app.state.consumer_health = (
             (lambda: TelemetryRepository(app.state.database).health(settings.kafka_group))
             if app.state.database
@@ -60,6 +67,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if app.state.database is not None:
                 app.state.database.close()
             logger.info("application.stopped")
+            app.state.observability.close()
 
     app = FastAPI(
         title="Nielsen DataPulse AI API",
@@ -80,6 +88,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(HTTPException, http_error_handler)  # type: ignore[arg-type]
     app.include_router(probes_router)
     app.include_router(api_router)
+    if settings.metrics_enabled:
+
+        @app.get("/metrics", include_in_schema=False)
+        def metrics() -> Response:
+            return Response(
+                generate_latest(app.state.observability.registry),
+                headers={"Content-Type": CONTENT_TYPE_LATEST},
+            )
+
     app.add_middleware(SafeErrorsMiddleware)
     # CORS wraps context/error handling so error responses also receive CORS headers.
     app.add_middleware(

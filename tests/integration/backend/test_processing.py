@@ -226,3 +226,18 @@ def test_third_expired_claim_is_terminal(pipeline):
     result = jobs.inspect(request.job_id)
     assert result["state"] == "failed" and result["attempt"] == 3
     assert result["finished_at"] and result["history"][-1]["code"] == "lease_expired"
+
+
+def test_durable_metrics_include_short_lived_jobs(pipeline):
+    from datapulse.modules.telemetry.observations import snapshot
+
+    db, jobs, _, request, service = pipeline
+    before = snapshot(db, "missing-group")
+    assert before["consumer_healthy"] == 0 and "consumer_lag" not in before
+    service.run(request.job_id)
+    after = snapshot(db, "missing-group")
+    assert after["states"]["completed"] == before["states"]["completed"] + 1
+    assert after["duration_buckets"][-1][1] == before["duration_buckets"][-1][1] + 1
+    assert after["duration_sum"] > before["duration_sum"]
+    assert after["events_stored"] >= len(request.events)
+    assert str(request.job_id) not in json.dumps(after)

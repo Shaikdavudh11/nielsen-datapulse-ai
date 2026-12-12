@@ -1,9 +1,11 @@
 """Request correlation, safe errors, and access logging for one ASGI application."""
 
 import logging
+from contextlib import nullcontext
 from time import perf_counter
 from uuid import UUID, uuid4
 
+from opentelemetry.trace import StatusCode
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.middleware.cors import CORSMiddleware
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -44,20 +46,44 @@ class RequestContextMiddleware:
                 headers["X-Content-Type-Options"] = "nosniff"
             await send(message)
 
-        try:
-            await self.app(scope, receive, send_with_context)
-        finally:
-            route = getattr(scope.get("route"), "path", "unmatched")
-            logger.info(
-                "request.completed",
-                extra={
-                    "request_id": request_id,
-                    "method": scope["method"],
-                    "route": route,
-                    "status_code": status_code,
-                    "duration_ms": round((perf_counter() - started) * 1000, 2),
-                },
+        observer = getattr(getattr(scope.get("app"), "state", None), "observability", None)
+        context = (
+            observer.tracer.start_as_current_span(
+                "http.request", record_exception=False, set_status_on_exception=False
             )
+            if observer and scope["path"] != "/metrics"
+            else nullcontext()
+        )
+        with context as span:
+            try:
+                await self.app(scope, receive, send_with_context)
+            finally:
+                route = getattr(scope.get("route"), "path", "unmatched")
+                elapsed = perf_counter() - started
+                method = (
+                    scope["method"]
+                    if scope["method"]
+                    in {"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "HEAD"}
+                    else "OTHER"
+                )
+                if observer and route != "/metrics":
+                    observer.requests.labels(route, method, str(status_code)).inc()
+                    observer.duration.labels(route, method).observe(elapsed)
+                if span:
+                    span.update_name(route)
+                    span.set_attribute("http.response.status_code", status_code)
+                    if status_code >= 500:
+                        span.set_status(StatusCode.ERROR)
+                logger.info(
+                    "request.completed",
+                    extra={
+                        "request_id": request_id,
+                        "method": method,
+                        "route": route,
+                        "status_code": status_code,
+                        "duration_ms": round(elapsed * 1000, 2),
+                    },
+                )
 
 
 class SafeErrorsMiddleware:

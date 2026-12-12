@@ -8,6 +8,8 @@ from uuid import UUID
 from datapulse.adapters.objects import ObjectStore
 from datapulse.core.config import Settings
 from datapulse.core.database import Database
+from datapulse.core.logging import configure_logging
+from datapulse.core.observability import Observability
 from datapulse.modules.telemetry.etl import DatasetRequest
 from datapulse.modules.telemetry.jobs import JobRepository, JobUnavailable
 from datapulse.modules.telemetry.processing import DatasetService
@@ -21,8 +23,11 @@ def main() -> None:
         commands.add_parser(name).add_argument("job_id", type=UUID)
     args = parser.parse_args()
     database = None
+    observer = None
     try:
         settings = Settings()
+        configure_logging(settings.log_level)
+        observer = Observability(settings.otlp_logs_endpoint)
         database = Database(settings)
         jobs = JobRepository(database)
         if args.command == "submit":
@@ -32,7 +37,10 @@ def main() -> None:
             job_id = jobs.submit(DatasetRequest.model_validate_json(raw))
             result = jobs.inspect(job_id)
         elif args.command == "run":
-            result = DatasetService(jobs, ObjectStore(settings)).run(args.job_id)
+            with observer.tracer.start_as_current_span(
+                "etl.run", record_exception=False, set_status_on_exception=False
+            ):
+                result = DatasetService(jobs, ObjectStore(settings)).run(args.job_id)
         else:
             result = jobs.inspect(args.job_id)
         print(json.dumps(result, sort_keys=True))
@@ -49,6 +57,8 @@ def main() -> None:
     finally:
         if database is not None:
             database.close()
+        if observer is not None:
+            observer.close()
 
 
 if __name__ == "__main__":

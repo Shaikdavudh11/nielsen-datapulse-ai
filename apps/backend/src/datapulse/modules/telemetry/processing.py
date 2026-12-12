@@ -1,5 +1,6 @@
 """One bounded dataset attempt. Scheduling and composition remain in the backend."""
 
+import logging
 from collections.abc import Callable
 from hashlib import sha256
 from time import monotonic
@@ -9,6 +10,8 @@ from uuid import UUID
 from datapulse.modules.telemetry.contracts import AudienceEvent, ProcessedEvent
 from datapulse.modules.telemetry.etl import InputInvalid, dataset_key, transform
 from datapulse.modules.telemetry.jobs import JobRepository
+
+logger = logging.getLogger("datapulse.etl")
 
 
 class DatasetArtifacts(Protocol):
@@ -30,6 +33,7 @@ class DatasetService:
         if claim is None:
             return self.jobs.inspect(job_id)
         request, token = claim
+        logger.info("etl.started", extra={"job_id": str(job_id)})
         deadline = self.clock() + 60
 
         def check_budget() -> None:
@@ -65,4 +69,10 @@ class DatasetService:
         else:
             # An ambiguous commit must leave recovery to the persisted state/lease.
             self.jobs.finish(job_id, token, key=key, digest=digest)
-        return self.jobs.inspect(job_id)
+        result = self.jobs.inspect(job_id)
+        logger.log(
+            logging.ERROR if result["state"] == "failed" else logging.INFO,
+            "etl.finished",
+            extra={"job_id": str(job_id), "state": result["state"]},
+        )
+        return result

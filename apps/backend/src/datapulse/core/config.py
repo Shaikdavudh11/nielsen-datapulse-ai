@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     docs_enabled: bool | None = None
+    metrics_enabled: bool = False
+    otlp_logs_endpoint: str | None = None
     kafka_bootstrap_servers: str | None = None
     kafka_group: str = Field(default="datapulse-audience-v1", pattern=r"^[a-z0-9-]{1,80}$")
     object_endpoint: str | None = None
@@ -41,6 +43,23 @@ class Settings(BaseSettings):
             raise ValueError(
                 "Database URL must use postgresql+psycopg with host and database"
             ) from None
+        return value
+
+    @field_validator("otlp_logs_endpoint")
+    @classmethod
+    def validate_otlp_endpoint(cls, value: str | None) -> str | None:
+        if value is not None:
+            parsed = urlsplit(value)
+            if (
+                parsed.scheme not in {"http", "https"}
+                or not parsed.hostname
+                or parsed.username
+                or parsed.password
+                or parsed.query
+                or parsed.fragment
+                or parsed.path != "/otlp/v1/logs"
+            ):
+                raise ValueError("Require an OTLP logs URL without credentials or query parameters")
         return value
 
     @field_validator("cors_origins")

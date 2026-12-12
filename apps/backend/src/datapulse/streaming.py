@@ -12,6 +12,7 @@ from datapulse.adapters.objects import ObjectStore
 from datapulse.core.config import Settings
 from datapulse.core.database import Database
 from datapulse.core.logging import configure_logging
+from datapulse.core.observability import Observability
 from datapulse.modules.telemetry.contracts import TOPIC
 from datapulse.modules.telemetry.repository import TelemetryRepository
 from datapulse.modules.telemetry.service import RecordProcessor
@@ -29,6 +30,7 @@ def process_message(consumer: Any, processor: RecordProcessor, message: Any) -> 
 
 def consume(settings: Settings) -> None:
     configure_logging(settings.log_level)
+    observer = Observability(settings.otlp_logs_endpoint)
     database = Database(settings)
     repository = TelemetryRepository(database)
     processor = RecordProcessor(repository, ObjectStore(settings), KafkaPublisher(settings))
@@ -56,6 +58,7 @@ def consume(settings: Settings) -> None:
     last_check = 0.0
     status = "stopped"
     try:
+        logger.info("consumer.started")
         consumer.subscribe([TOPIC])
         while not stopping:
             message = consumer.poll(1)
@@ -99,3 +102,5 @@ def consume(settings: Settings) -> None:
             logger.error("consumer.heartbeat_failed")
         consumer.close()
         database.close()
+        logger.info("consumer.stopped")
+        observer.close()

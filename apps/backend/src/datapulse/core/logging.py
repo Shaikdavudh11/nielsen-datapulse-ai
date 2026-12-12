@@ -5,6 +5,8 @@ import logging
 from datetime import UTC, datetime
 from logging.config import dictConfig
 
+from opentelemetry.trace import get_current_span
+
 
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
@@ -14,7 +16,22 @@ class JsonFormatter(logging.Formatter):
             "logger": record.name,
             "event": record.getMessage(),
         }
-        for field in ("request_id", "method", "route", "status_code", "duration_ms", "error_type"):
+        context = get_current_span().get_span_context()
+        if context.is_valid:
+            payload["trace_id"] = format(context.trace_id, "032x")
+            payload["span_id"] = format(context.span_id, "016x")
+        for field in (
+            "request_id",
+            "method",
+            "route",
+            "status_code",
+            "duration_ms",
+            "error_type",
+            "trace_id",
+            "span_id",
+            "job_id",
+            "state",
+        ):
             if hasattr(record, field):
                 payload[field] = getattr(record, field)
         # Exception messages, traceback locals, headers, bodies and query strings are excluded.
