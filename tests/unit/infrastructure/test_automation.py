@@ -65,11 +65,12 @@ def test_pull_request_workflow_enforces_validation_without_deploying() -> None:
         "image-ref: nielsen-datapulse-frontend:ci",
         "github/codeql-action",
         "terraform -chdir=infrastructure/terraform validate",
-        "docker compose -f infrastructure/docker/compose.yaml config --quiet",
+        "docker compose --env-file .local/compose.env "
+        "-f infrastructure/docker/compose.yaml config --quiet",
     ):
         assert command in workflow
     assert workflow.count("load: true") == 2
-    assert workflow.count("aquasecurity/trivy-action@0.28.0") >= 3
+    assert workflow.count("aquasecurity/trivy-action@v0.36.0") >= 3
     assert "terraform apply" not in workflow
     assert "push: true" not in workflow
 
