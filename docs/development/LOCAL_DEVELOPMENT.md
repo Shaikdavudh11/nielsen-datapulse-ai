@@ -66,3 +66,39 @@ Tests cover settings, JSON logging, package import direction, lifecycle readines
 strict requests, correlated safe errors, OpenAPI, CORS preflight and unexpected
 error responses. Test-only routes are registered only in test application instances.
 No database, broker, cloud resource, or LLM is needed.
+
+## Frontend
+
+Use Node.js >= 22.14 (the local runtime recorded in `.node-version` is 26.7.0)
+and npm. TypeScript is pinned to 5.9.3 to satisfy the installed Next.js ESLint
+configuration and OpenAPI generator's peer requirements.
+
+From the repository root, in a separate terminal:
+
+```sh
+cd apps/frontend
+npm ci
+npm run dev
+```
+
+Open [the workspace](http://127.0.0.1:3000). Overview and System status are real
+routes. Other capabilities are labelled as planned, with no fabricated counts or
+pipeline state. The sidebar becomes an accessible Sheet on smaller screens.
+Loading, retryable route error, global error, and not-found states are included.
+
+To verify and serve the production build from `apps/frontend`:
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run format:check
+npm run build
+npm start
+```
+
+Run either the development server or production server on port 3000, not both.
+Stop with Ctrl+C. No external fonts or image requests are required for rendering.
+The vendored shadcn/ui source notice is preserved in
+[THIRD_PARTY_NOTICES.md](../../apps/frontend/THIRD_PARTY_NOTICES.md); it does not
+change the repository's pending license decision.
