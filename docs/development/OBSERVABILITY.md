@@ -30,6 +30,10 @@ strings. Job IDs appear only in logs/history, never metric labels.
 | Freshness | `datapulse_consumer_heartbeat_seconds`, `datapulse_collected_at_seconds`; Unix timestamps |
 | Collection failure | `datapulse_domain_collection_up=0`; domain series omitted, never replaced with healthy zeroes |
 
+Documented API routes initialise 500/503 counters to zero before serving requests. This
+gives Prometheus a baseline to detect the first observed failure with `increase`,
+instead of silently missing a new error series whose first sample is already one.
+
 CPU and memory come from Kubernetes kubelet/cAdvisor, rather than pretending Python
 process memory is whole-workload utilisation. Domain metrics use bounded aggregate
 queries over local synthetic tables. Retention deletes or a new database may reset

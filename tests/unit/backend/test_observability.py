@@ -25,6 +25,9 @@ def test_metrics_bound_labels_and_record_errors(capsys):
         raise RuntimeError("secret-canary")
 
     with TestClient(app) as client:
+        baseline = client.get("/metrics").text
+        assert 'route="/test-error",status="500"} 0.0' in baseline
+        assert 'route="/health/consumer",status="503"} 0.0' in baseline
         for i in range(4):
             client.get(f"/unknown-{i}?secret=secret-canary")
         client.get("/test-error")

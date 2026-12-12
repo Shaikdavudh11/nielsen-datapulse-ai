@@ -50,6 +50,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.database = Database(settings) if settings.database_url else None
         app.state.observability = Observability(settings.otlp_logs_endpoint)
+        # Seed error counters so the first failure has a zero baseline for rate/increase.
+        for path, operations in app.openapi()["paths"].items():
+            for method in operations:
+                if method in {"get", "post", "put", "patch", "delete", "head", "options"}:
+                    for status in ("500", "503"):
+                        app.state.observability.requests.labels(path, method.upper(), status).inc(0)
         app.state.observability.registry.register(
             DomainCollector(lambda: snapshot(app.state.database, settings.kafka_group))
         )
