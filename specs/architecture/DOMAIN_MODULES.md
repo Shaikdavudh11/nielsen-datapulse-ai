@@ -104,3 +104,9 @@ cannot restart, scale, retry or reprocess directly. Post-action recovery require
 health evidence across pipeline health, lag, freshness, processing success, data
 completeness and downstream health, so API success alone is not recovery. See the
 [safe remediation feature](../features/011-safe-remediation.md).
+
+The FinOps and reporting feature introduces reporting-owned read-only report
+documents and simulated cost intelligence. It consumes public module contracts and
+does not persist a second reporting database. Cost reports disclose their source;
+simulated estimates are planning signals and cannot be marked or presented as AWS
+bills. See the [FinOps and reporting feature](../features/012-finops-reporting.md).
