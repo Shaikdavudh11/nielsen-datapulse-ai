@@ -14,6 +14,7 @@ from datapulse.core.database import Database
 from datapulse.core.logging import configure_logging
 from datapulse.core.observability import Observability
 from datapulse.modules.telemetry.contracts import TOPIC
+from datapulse.modules.telemetry.evidence import EvidenceRepository
 from datapulse.modules.telemetry.repository import TelemetryRepository
 from datapulse.modules.telemetry.service import RecordProcessor
 
@@ -33,7 +34,12 @@ def consume(settings: Settings) -> None:
     observer = Observability(settings.otlp_logs_endpoint)
     database = Database(settings)
     repository = TelemetryRepository(database)
-    processor = RecordProcessor(repository, ObjectStore(settings), KafkaPublisher(settings))
+    processor = RecordProcessor(
+        repository,
+        ObjectStore(settings),
+        KafkaPublisher(settings),
+        evidence=EvidenceRepository(database),
+    )
     consumer = Consumer(
         {
             **client_config(settings),

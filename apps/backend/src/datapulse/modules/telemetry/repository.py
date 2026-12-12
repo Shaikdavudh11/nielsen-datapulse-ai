@@ -1,7 +1,7 @@
 from datetime import UTC, datetime
 from hashlib import sha256
 
-from sqlalchemy import update
+from sqlalchemy import func, update
 from sqlalchemy.dialects.postgresql import insert
 
 from datapulse.core.database import Database
@@ -47,8 +47,12 @@ class TelemetryRepository:
         with self.database.transaction() as session:
             session.execute(
                 update(Receipt)
-                .where(Receipt.source_id == event.source_id, Receipt.event_id == event.event_id)
-                .values(state="stored")
+                .where(
+                    Receipt.source_id == event.source_id,
+                    Receipt.event_id == event.event_id,
+                    Receipt.state == "pending",
+                )
+                .values(state="stored", stored_at=func.clock_timestamp())
             )
 
     def heartbeat(

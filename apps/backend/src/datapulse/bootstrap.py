@@ -49,6 +49,8 @@ def bootstrap() -> None:
             "GRANT SELECT, INSERT, UPDATE ON telemetry_receipts, "
             "telemetry_consumers, telemetry_processing_jobs TO datapulse_app"
         )
+        cursor.execute("GRANT SELECT, INSERT ON telemetry_deliveries TO datapulse_app")
+        cursor.execute("GRANT USAGE ON SEQUENCE telemetry_deliveries_id_seq TO datapulse_app")
         cursor.execute("GRANT SELECT, INSERT ON telemetry_job_history TO datapulse_app")
         cursor.execute("GRANT USAGE ON SEQUENCE telemetry_job_history_id_seq TO datapulse_app")
     assert settings.object_endpoint and settings.object_access_key and settings.object_secret_key

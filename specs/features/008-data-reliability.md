@@ -91,3 +91,12 @@ for database-only verification.
 First implementation checkpoint: all eight pure rules and central
 `DATAPULSE_RELIABILITY` JSON policy validation are implemented. The 23 focused unit
 tests, Ruff and strict mypy passed. Persistence and live-source collection follow.
+
+Second checkpoint: migration 0005 adds append-only redacted delivery evidence and
+nullable first-storage completion timestamps. Existing receipts are not backfilled
+with invented completion times. Storage replay preserves the original completion
+time. Collector uses a repeatable-read database snapshot and closes its transaction
+before reading a published object. The full backend suite passed 139 tests against
+disposable PostgreSQL, including migration round-trip and unavailable/corrupt object
+cases; Ruff and strict mypy passed. An intermediate test schema from the unfinished
+migration needed reconciliation before the successful clean migration run.

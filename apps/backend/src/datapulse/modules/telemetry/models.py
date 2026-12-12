@@ -14,6 +14,7 @@ class Receipt(Base):
     event_id: Mapped[UUID] = mapped_column(primary_key=True)
     payload_sha256: Mapped[str] = mapped_column(String(64), nullable=False)
     processing_timestamp: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    stored_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     object_key: Mapped[str] = mapped_column(String(256), nullable=False)
     state: Mapped[str] = mapped_column(String(16), nullable=False)
 

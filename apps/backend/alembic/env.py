@@ -2,7 +2,10 @@ from alembic import context
 from datapulse.core.config import Settings
 from datapulse.core.database import Base, Database
 from datapulse.modules.audit import models  # noqa: F401
-from datapulse.modules.telemetry import job_models  # noqa: F401
+from datapulse.modules.telemetry import (
+    evidence_models,  # noqa: F401
+    job_models,  # noqa: F401
+)
 from datapulse.modules.telemetry import models as telemetry_models  # noqa: F401
 
 settings = Settings()
