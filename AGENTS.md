@@ -99,6 +99,10 @@ docs(architecture): document modular monolith design
 
 Never use force-push or amend existing commits without explicit approval.
 
+Keep commits local unless the user explicitly requests a push for the current
+work. Report the files changed, purpose, verification results, and commit hash in
+detail. The initial repository publication is not continuing permission to push.
+
 ## Execution workflow
 
 For every development task:

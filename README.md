@@ -13,8 +13,9 @@ Nielsen, and it has no access to Nielsen's private infrastructure.
 
 ## Current status
 
-Project foundation only. This repository currently contains engineering
-instructions, the initial directory layout, and documentation. Application code,
+Project foundation and engineering specifications only. This repository contains
+engineering instructions, the initial directory layout, and a documented product,
+architecture, security model, and development roadmap. Application code,
 dependencies, infrastructure configurations, and CI workflows will be introduced
 only when required by subsequent specifications.
 
@@ -86,8 +87,27 @@ nielsen-datapulse-ai/
 └── README.md
 ```
 
-Empty directories are tracked with `.gitkeep` placeholders. Backend modules and
-shared directories will be designed in the next phase.
+Empty directories are tracked with `.gitkeep` placeholders. Backend module
+boundaries are specified; their package structure and implementation follow in
+later feature specifications.
+
+## Engineering specifications
+
+| Document | Scope |
+| --- | --- |
+| [Product requirements](specs/requirements/PRODUCT_REQUIREMENTS.md) | Purpose, users, scope, source evidence, and explicit assumptions |
+| [Functional requirements](specs/requirements/FUNCTIONAL_REQUIREMENTS.md) | Capabilities, acceptance cases, state rules, AI responsibilities, failure scenarios |
+| [Non-functional requirements](specs/requirements/NON_FUNCTIONAL_REQUIREMENTS.md) | Proposed quality targets, observability, retention, and testing strategy |
+| [System architecture](specs/architecture/SYSTEM_ARCHITECTURE.md) | Decision register, database strategy, runtime and infrastructure design |
+| [Modular monolith](specs/architecture/MODULAR_MONOLITH.md) | Module ownership, interfaces, dependency rules, and transactions |
+| [Data flow](specs/architecture/DATA_FLOW.md) | Synthetic pipeline, ingestion, investigation, approval, execution, and recovery |
+| [Technology stack](specs/architecture/TECH_STACK.md) | Selected/proposed technologies and introduction gates |
+| [Security architecture](specs/architecture/SECURITY_ARCHITECTURE.md) | Trust boundaries, access, secrets, AI tools, and remediation controls |
+| [Development roadmap](specs/DEVELOPMENT_ROADMAP.md) | Dependencies, phase order, unresolved choices, and exit criteria |
+| [ADR-0001](docs/decisions/ADR-0001-modular-monolith.md) | Modular monolith rationale, alternatives, consequences, and enforcement |
+
+These are project specifications, not implemented capabilities or Nielsen
+production architecture. Numeric targets are proposed and have not been measured.
 
 ## Development workflow
 
@@ -98,7 +118,8 @@ The initial scope is defined in the
 1. Inspect existing code and instructions; identify dependencies and prepare a plan.
 2. Implement one specified feature with automated tests for important capabilities.
 3. Run relevant checks, inspect the changes, and update documentation.
-4. Create a focused Conventional Commit and report its hash and verification results.
+4. Create a focused local Conventional Commit and report its hash, detailed changes,
+   and verification results. Push only when explicitly requested by the user.
 
 Keep secrets, credentials, and environment files out of Git. Use environment
 variables for configuration, apply least privilege, and require approval for
