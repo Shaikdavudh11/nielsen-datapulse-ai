@@ -26,6 +26,7 @@ permission to select it silently while coding.
 | D-12 | Secrets via environment/managed injection, synthetic data, versioned tests and restore evidence | [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md) and [NFRs](../requirements/NON_FUNCTIONAL_REQUIREMENTS.md). |
 | D-13 | Dedicated staged local Kubernetes, bounded Prometheus metrics, native OTLP logs and Grafana dashboards | [ADR-0003](../../docs/decisions/ADR-0003-local-kubernetes-observability.md); resource-aware deployment and explicit telemetry gaps. |
 | D-14 | Telemetry-owned deterministic rules; incident correlation with immutable evidence and atomic audit; detector cannot resolve incidents | [Feature 008](../features/008-data-reliability.md); explicit unknown states and preservation of the verification gate. |
+| D-15 | Evidence-grounded in-process orchestration; fixed tools and server-rendered facts; optional model prioritization | [Feature 009](../features/009-ai-investigation.md); no model-authored infrastructure claims, no separate agent services, no unnecessary MCP server. |
 
 ## Logical system view
 

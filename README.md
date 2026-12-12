@@ -47,9 +47,16 @@ audit; healthy measurements do not bypass recovery verification. See the
 [reliability operator guide](docs/development/DATA_RELIABILITY.md) and
 [test evidence](docs/testing/DATA_RELIABILITY.md).
 
+Evidence-based investigation adds a bounded DataOps Orchestrator with pipeline,
+Kafka, ETL and Kubernetes capabilities, controlled tools, cited findings and durable
+history. It works offline and supports optional model assistance without allowing
+model-authored facts or infrastructure mutations. See the
+[investigation operator guide](docs/development/AI_INVESTIGATION.md) and
+[verification report](docs/testing/AI_INVESTIGATION.md).
+
 The dashboard health indicator still describes the application process only.
-Pipeline registration, incident investigation, AI, remediation, and CI remain
-later work. No real Nielsen data or fabricated dashboard metrics are used.
+Pipeline registration, hosted identity, investigation UI, recovery verification,
+remediation and CI remain later work. No real Nielsen data or fabricated dashboard metrics are used.
 
 See [local development](docs/development/LOCAL_DEVELOPMENT.md) for installation,
 configuration, startup, generated API contracts, and test commands. Prompt 03 scope

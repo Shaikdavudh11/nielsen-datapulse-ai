@@ -34,6 +34,12 @@ Eight configurable detections, durable evidence, atomic audit and a local operat
 CLI are implemented. Identity, incident UI, full lifecycle/verification, impact
 analysis, continuous scheduling and AI remain deferred.
 
+Prompt 09 implements the bounded local investigation subset of P6 under
+[feature 009](features/009-ai-investigation.md): four controlled evidence capabilities,
+deterministic findings, optional model tool selection, history and atomic audit.
+Live provider configuration is opt-in; hosted identity, UI, general free-form tool
+use, confirmed root causes and remediation remain gated.
+
 ## Delivery rules
 
 Use [AGENTS.md](../AGENTS.md) and the

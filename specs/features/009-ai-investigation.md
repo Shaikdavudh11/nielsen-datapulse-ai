@@ -129,3 +129,12 @@ passed with real disposable PostgreSQL, including migration round-trips, actual
 incident questions, evidence citations, stale data, audit rollback and history
 protection. Unknown pipeline measurements are explicit report limitations. The
 [operator guide](../../docs/development/AI_INVESTIGATION.md) documents local use.
+
+Final acceptance: 206 backend tests passed with no skips, including the actual
+incident/question/collection/history workflow with simulated OpenAI transport and
+Kubernetes observations. The provider requested the fixed Kubernetes function and
+selected only existing facts. The report cited ETL incomplete-input history, lag
+1500 and simulated pod readiness/restarts; it preserved unknown root cause and
+evidence gaps. Concurrent finalization committed one report and one final audit.
+Ruff/format, strict mypy, module boundaries and migration metadata/round-trip passed.
+See the [verification report](../../docs/testing/AI_INVESTIGATION.md).

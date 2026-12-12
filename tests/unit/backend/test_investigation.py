@@ -236,3 +236,26 @@ def test_configuration_requires_explicit_live_opt_in_and_keeps_keys_secret():
     for question in ("", " " * 3, "x" * 1001):
         with pytest.raises(ValueError):
             question_intent(question, "etl_failure")
+
+
+def test_tool_budget_prevents_provider_from_causing_extra_reads():
+    provider = Mock()
+    provider.turn.return_value = ProviderTurn(calls=[ToolCall(name="pipeline")])
+    report = run(provider, config=InvestigationConfig(max_tool_calls=4))
+    assert len(report.tool_trace) == 4
+    assert report.mode == "fallback" and report.state == "partial"
+
+
+def test_stale_evidence_produces_no_current_facts_or_hypotheses():
+    incident, source = fixture()
+    stale = evidence(
+        "kafka", snapshot=ReliabilitySnapshot(observed_at=NOW, group="demo", lag=99999)
+    )
+    stale = stale.model_copy(update={"status": "stale", "reason": "stale"})
+    source.get.side_effect = lambda name: stale if name == "kafka" else evidence("pipeline")
+    report = DataOpsOrchestrator(InvestigationConfig(), ReliabilityPolicy(), source).run(
+        uuid4(), uuid4(), "Kafka", incident
+    )
+    assert not any(f.capability == "kafka" for f in report.findings)
+    assert not report.hypotheses
+    assert "kafka:stale" in report.limitations

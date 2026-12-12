@@ -80,3 +80,11 @@ results; incidents never imports telemetry ORM models or repositories. Incident
 changes and audit records share one transaction through audit's public interface.
 Healthy measurements clear a condition only; full incident resolution remains
 gated by the later verification workflow. See [feature 008](../features/008-data-reliability.md).
+
+Prompt 09 introduces investigation-owned runs and immutable finalized reports.
+The DataOps Orchestrator composes pipeline, Kafka, ETL and Kubernetes capabilities
+through fixed application tools. Public incident/telemetry interfaces expose only
+scoped DTOs; audit records share start/finish transactions. External reads/provider
+calls occur outside database transactions. The optional provider selects existing
+finding IDs and approved hypotheses; it cannot author factual claims or mutate
+infrastructure. See [feature 009](../features/009-ai-investigation.md).

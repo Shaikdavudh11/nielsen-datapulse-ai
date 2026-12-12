@@ -4,10 +4,10 @@ Verified locally on 2026-12-13 (Asia/Kolkata), with the existing Python 3.13 env
 and isolated disposable PostgreSQL 17. All incident/input data is synthetic.
 No live LLM request, cloud change or Kubernetes deployment is claimed.
 
-## Persistence checkpoint
+## Final verification
 
-The full backend suite passed **202 tests, no skips**, including all prior tests.
-Ruff and strict mypy passed. Real PostgreSQL checks covered Alembic upgrade/downgrade,
+The full backend suite passed **206 tests, no skips**, including all prior tests.
+Ruff lint/format and strict mypy passed (76 backend source files). Real PostgreSQL checks covered Alembic upgrade/downgrade,
 metadata agreement, scoped incident/telemetry reads, ask/show/list, evidence-linked
 findings, immutable finalized reports, duplicate run refusal, fixed scope, atomic
 audit rollback and visible interrupted runs. Schema head is 0007.
@@ -54,3 +54,41 @@ MCP remains deferred because the implemented tools are internal application call
 Final reports retain evidence gaps and root cause `undetermined`. Investigations
 never resolve or mutate incident state, execute remediation or grant approval.
 See the [operator guide](../development/AI_INVESTIGATION.md) for commands and limits.
+
+## End-to-end demonstration
+
+The dedicated acceptance test executed the real ETL/incident and
+investigation persistence logic against PostgreSQL. OpenAI HTTP transport and
+Kubernetes pod data were simulated explicitly. It used the actual Responses adapter
+serializer/parser, not a replacement orchestrator, and made no network call.
+
+A question about a failed ETL job and elevated Kafka lag produced:
+
+- A historical incident finding and current ETL state `failed`, attempt 1.
+- The stored controlled failure code `incomplete_input`.
+- Kafka consumer lag 1500, above its configured threshold 1000.
+- A provider-requested `kubernetes` tool call with empty arguments.
+- A simulated consumer workload with 0/1 pods ready, two container restarts and
+  `CrashLoopBackOff` reported by the fixture.
+- Citations for every finding; unverified input-arrival/workload hypotheses.
+- `mode:model_assisted`, `state:partial`, `root_cause:undetermined`; the original
+  incident remained open. Recorded model tokens in this test are simulated usage,
+  not real provider billing or a cost/performance measurement.
+
+The two dedicated demonstration/concurrent-finalization tests passed:
+
+```sh
+.venv/bin/pytest ../../tests/integration/backend/test_investigation_demo.py -q -s
+```
+
+Use the same disposable-database environment from the full-suite command above.
+Concurrent finalization produced one persisted result and one final audit event.
+The complete 206-test regression suite then passed. No application database was
+migrated by these tests; retained environments still require normal bootstrap.
+
+Small implementation issues (formatting and a missing optional reader parameter)
+were caught by lint/type checks and corrected before the successful test runs.
+No failed test or unexecuted live integration is reported as a success.
+
+After verification, the isolated PostgreSQL test instance was stopped. Kubernetes
+and retained application data were left unchanged. No paid model call was made.
