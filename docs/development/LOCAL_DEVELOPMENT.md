@@ -102,3 +102,66 @@ Stop with Ctrl+C. No external fonts or image requests are required for rendering
 The vendored shadcn/ui source notice is preserved in
 [THIRD_PARTY_NOTICES.md](../../apps/frontend/THIRD_PARTY_NOTICES.md); it does not
 change the repository's pending license decision.
+
+## Frontend/backend integration
+
+The browser calls FastAPI directly. `NEXT_PUBLIC_API_BASE_URL` defaults to
+`http://127.0.0.1:8000`; set it to an HTTP(S) origin without a path, credentials,
+query, or fragment. It is public and embedded at build time. Restart `npm run dev`
+after changing it, or rebuild before `npm start`. Do not put secrets in it.
+
+The browser's exact frontend origin must appear in `DATAPULSE_CORS_ORIGINS`.
+`localhost` and `127.0.0.1` are different origins. HTTPS frontends require an HTTPS
+API to avoid mixed-content blocking; hosted deployment is future work.
+
+Health requests have a five-second timeout and a UUID correlation header. The
+monitor checks every 30 seconds while visible, refreshes when the tab returns,
+cancels work on unmount, and offers manual retry. Responses are validated at
+runtime. A timestamp over 60 seconds away from the browser clock is rejected as
+stale; check both clocks if this happens. Failed refreshes remove the previous
+healthy state. A healthy application does not establish database or pipeline
+health.
+
+### API contract
+
+FastAPI owns the contract. After backend dependencies are installed, run from
+`apps/frontend`:
+
+```sh
+npm run api:generate
+npm run api:check
+```
+
+Generation exports a deterministic OpenAPI document without starting a server,
+then generates TypeScript declarations. Commit both generated files with contract
+changes. `api:check` fails on backend/schema or schema/type drift and does not
+rewrite them. The runtime client still validates untrusted responses.
+
+### Browser integration tests
+
+After both applications' dependencies are installed, run from `apps/frontend`:
+
+```sh
+npm exec playwright install chromium
+npm run test:e2e
+```
+
+On Linux, Playwright may also need operating-system browser dependencies; consult
+its installation output. Tests build and start the production frontend on port
+3100 and Uvicorn on port 8001 with an explicit test-only CORS origin. Both ports
+must be free. Playwright stops its processes when finished. The test build embeds
+API port 8001: run `npm run build` again before using `npm start` with the normal
+port 8000 API. Do not run concurrent builds in this frontend workspace.
+
+The suite covers desktop and mobile Chromium, live CORS requests, request IDs,
+navigation, loading, API outages and retry, failed refreshes, malformed responses,
+rejected origins, not-found navigation, keyboard focus, automated axe checks, and
+horizontal overflow. Browser errors fail the normal connection/navigation cases.
+This does not certify all accessibility requirements or other browser engines.
+
+Python tests live in `tests/unit/backend` and `tests/integration/backend`.
+Frontend unit/component tests are colocated in `apps/frontend/src`; browser tests
+live in `apps/frontend/e2e`, using the frontend's one dependency manifest. No
+separate test application or business service is created. Failure traces and
+screenshots go to ignored `apps/frontend/test-results`; inspect them locally and
+do not publish any future traces containing sensitive data.

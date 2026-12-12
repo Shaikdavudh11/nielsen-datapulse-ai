@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useState } from "react";
 import {
   Activity,
   ArrowUpRight,
@@ -156,7 +156,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="min-w-0 lg:pl-64">
         <header className="sticky top-0 z-20 flex h-20 items-center justify-between gap-4 border-b bg-background/95 px-4 backdrop-blur-sm sm:px-8">
           <div className="flex min-w-0 items-center gap-3">
-            <Sheet open={open} onOpenChange={setOpen}>
+            <Sheet
+              open={open}
+              onOpenChange={(value) => startTransition(() => setOpen(value))}
+            >
               <SheetTrigger asChild>
                 <Button
                   variant="outline"

@@ -13,11 +13,19 @@ Nielsen, and it has no access to Nielsen's private infrastructure.
 
 ## Current status
 
-Project foundation and engineering specifications only. This repository contains
-engineering instructions, the initial directory layout, and a documented product,
-architecture, security model, and development roadmap. Application code,
-dependencies, infrastructure configurations, and CI workflows will be introduced
-only when required by subsequent specifications.
+The application foundation is implemented: a responsive Next.js workspace and
+one FastAPI backend with validated configuration, structured logs, versioned
+health endpoints, and a live connection monitor. Automated tests cover both
+applications and their browser integration.
+
+Health currently describes the application process only. Database persistence,
+pipeline monitoring, AI investigation, remediation, infrastructure provisioning,
+and CI remain later specified work. No pipeline metrics are simulated.
+
+See [local development](docs/development/LOCAL_DEVELOPMENT.md) for installation,
+configuration, startup, generated API contracts, and test commands. Prompt 03 scope
+and decisions are in the
+[application foundation specification](specs/features/003-application-foundation.md).
 
 ## Architecture
 
@@ -48,8 +56,9 @@ dependencies and will be added only as needed.
 | AI | LLM APIs, tool calling, MCP, evidence-based agent orchestration |
 | CI/CD | GitHub Actions |
 
-These are proposed technologies, not installed dependencies or implemented
-capabilities.
+Next.js, React, TypeScript, Tailwind CSS, shadcn/ui, Python, FastAPI, and Pydantic
+are installed for the foundation. Remaining technologies are staged proposals;
+their presence in this table does not imply implementation.
 
 ## Repository layout
 
@@ -87,9 +96,9 @@ nielsen-datapulse-ai/
 └── README.md
 ```
 
-Empty directories are tracked with `.gitkeep` placeholders. Backend module
-boundaries are specified; their package structure and implementation follow in
-later feature specifications.
+Unimplemented directories retain `.gitkeep` placeholders. The backend package at
+`apps/backend/src/datapulse` separates core configuration, versioned API routing,
+and the health module. Business modules follow later feature specifications.
 
 ## Engineering specifications
 
@@ -106,8 +115,9 @@ later feature specifications.
 | [Development roadmap](specs/DEVELOPMENT_ROADMAP.md) | Dependencies, phase order, unresolved choices, and exit criteria |
 | [ADR-0001](docs/decisions/ADR-0001-modular-monolith.md) | Modular monolith rationale, alternatives, consequences, and enforcement |
 
-These are project specifications, not implemented capabilities or Nielsen
-production architecture. Numeric targets are proposed and have not been measured.
+These describe project decisions and planned capabilities, not Nielsen production
+architecture. Numeric targets are proposed and have not been measured. Implemented
+scope is recorded in feature specifications.
 
 ## Development workflow
 
@@ -126,10 +136,13 @@ variables for configuration, apply least privilege, and require approval for
 potentially disruptive infrastructure actions. Remediation must be approval
 controlled, and AI investigations must be supported by evidence.
 
-There is no application setup or runtime test command yet. Foundation verification
-covers the directory layout, Git ignore rules, reviewed file contents, and local
-and remote Git state. Never report tests or performance results that were not run
-or measured.
+Start the backend from `apps/backend` with `uv sync --frozen`, then
+`uv run uvicorn datapulse.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log`.
+In a second terminal, run `npm ci` and `npm run dev` from `apps/frontend`, then open
+[the workspace](http://127.0.0.1:3000). The defaults connect these two processes.
+The [development guide](docs/development/LOCAL_DEVELOPMENT.md) documents the full
+test suite and production build. Never report tests or performance results that
+were not run or measured.
 
 ## License
 

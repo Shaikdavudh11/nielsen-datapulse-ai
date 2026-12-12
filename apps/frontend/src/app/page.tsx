@@ -8,7 +8,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ConnectionPlaceholder } from "@/components/connection-placeholder";
+import { HealthPanel } from "@/components/health-panel";
 
 export default function OverviewPage() {
   return (
@@ -120,7 +120,7 @@ export default function OverviewPage() {
           </div>
         </section>
         <div className="space-y-6">
-          <ConnectionPlaceholder />
+          <HealthPanel />
           <section className="px-1" aria-labelledby="workflow-title">
             <h2 id="workflow-title" className="mb-5 text-sm font-semibold">
               The reliability workflow

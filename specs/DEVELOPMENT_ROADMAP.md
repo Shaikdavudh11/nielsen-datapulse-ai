@@ -4,6 +4,12 @@ Status: dependency-ordered planning baseline. Prompt 02 creates documentation on
 No application, workflow, infrastructure configuration, dependency installation,
 or deployment is authorised merely by appearing in this roadmap.
 
+Progress after Prompt 03: P1 specifications are committed. The Next.js/FastAPI
+application foundation, live health integration, dependency lockfiles, and local
+tests are implemented under [feature 003](features/003-application-foundation.md).
+This completes only that specified subset of P2. PostgreSQL, SQLAlchemy/Alembic,
+Compose, and CI remain unimplemented; the whole P2 exit gate is not yet satisfied.
+
 ## Delivery rules
 
 Use [AGENTS.md](../AGENTS.md) and the
@@ -40,7 +46,7 @@ listed sequence as separate specified features where independently reviewable.
 | Phase | Scope and implementation order | Dependencies / decisions first | Exit evidence |
 | --- | --- | --- | --- |
 | P0 — repository foundation | Public repository, local connection, initial structure, instructions and ignore rules. Completed in prior work. | None. | Existing `b26647d` foundation commit and preserved master-instructions history. Prior push is historical; future pushes require explicit instruction. |
-| P1 — product and architecture | Requirements -> module/data/security architecture -> stack gates -> roadmap/ADR -> documentation validation. Current phase. | Supplied master brief and public evidence register; reconcile any additional project-knowledge brief if supplied. | Ten requested documents, valid internal references, requirements/phase traceability, explicit assumptions/decision register, local documentation commit. No runtime capability claimed. |
+| P1 — product and architecture | Requirements -> module/data/security architecture -> stack gates -> roadmap/ADR -> documentation validation. Completed in Prompt 02. | Supplied master brief and public evidence register; reconcile any additional project-knowledge brief if supplied. | Ten requested documents, valid internal references, requirements/phase traceability, explicit assumptions/decision register, local documentation commit. No runtime capability claimed by Prompt 02. |
 | P2 — application foundation | Specify package layout -> central configuration/dependency lockfiles -> FastAPI and Next.js shells -> PostgreSQL/SQLAlchemy/Alembic -> health endpoints -> Compose -> basic CI/test tooling and boundary checks. | Runtime/package-manager versions, SQLAlchemy execution model, configuration schema, migration conventions, test tools. | Clean local startup, config failures, database connectivity, migration round-trip where safe, liveness/readiness, contract and boundary checks. FR-18 begins; NFR-01/NFR-14/NFR-15. |
 | P3 — access and registry | Identity/session/RBAC -> atomic audit -> pipeline/stage/dataset catalogue -> dependency graph/policy versions -> matching UI. | Identity provider/session library, resource scopes and grant model; no hosted auth stub. | FR-01–FR-03/FR-14 and relevant FR-15 screens; auth negatives, audit rollback, optimistic conflicts, graph cycles; SEC-01–SEC-04. |
 | P4 — deterministic pipeline and telemetry | Define fixtures/events -> synthetic stage runner -> ingestion/deduplication -> durable jobs -> health/freshness/quality rules -> instrumentation. | Event schemas, schedules, state transitions, job lease/retry rules, bounded fixture storage. | FR-04–FR-06; FS-02–FS-05; concurrent/reordered ingestion and crash recovery tested. Lag-specific rules remain deferred to P8. |

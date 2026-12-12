@@ -15,6 +15,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "api:generate": "../backend/.venv/bin/python ../../scripts/export_openapi.py && openapi-typescript src/lib/api/openapi.json -o src/lib/api/schema.d.ts",
+    "api:check": "../backend/.venv/bin/python ../../scripts/export_openapi.py --check && openapi-typescript src/lib/api/openapi.json -o src/lib/api/schema.d.ts --check",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

@@ -4,10 +4,10 @@ import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function ErrorPage({
-  reset,
+  retry,
 }: {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: unknown;
+  retry: () => void;
 }) {
   return (
     <section
@@ -25,7 +25,7 @@ export default function ErrorPage({
       <p className="mt-3 text-sm leading-6 text-muted-foreground">
         Something interrupted the workspace. Try loading this view again.
       </p>
-      <Button onClick={reset} className="mt-6">
+      <Button onClick={retry} className="mt-6">
         Try again
       </Button>
     </section>

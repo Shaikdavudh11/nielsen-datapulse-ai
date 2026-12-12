@@ -7,6 +7,9 @@ import Loading from "@/app/loading";
 import OverviewPage from "@/app/page";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
+vi.mock("@/components/health-panel", () => ({
+  HealthPanel: () => <div>Connection panel</div>,
+}));
 
 describe("application shell", () => {
   it("marks the active route and offers a skip link", () => {
@@ -64,10 +67,10 @@ describe("application shell", () => {
   });
 
   it("allows retry without exposing the exception message", () => {
-    const reset = vi.fn();
-    render(<ErrorPage error={new Error("secret-canary")} reset={reset} />);
+    const retry = vi.fn();
+    render(<ErrorPage error={new Error("secret-canary")} retry={retry} />);
     expect(screen.getByRole("alert")).not.toHaveTextContent("secret-canary");
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(reset).toHaveBeenCalledOnce();
+    expect(retry).toHaveBeenCalledOnce();
   });
 });

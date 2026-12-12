@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
-import { ConnectionPlaceholder } from "@/components/connection-placeholder";
+import { HealthPanel } from "@/components/health-panel";
 
 export const metadata: Metadata = { title: "System status" };
 
@@ -18,7 +18,7 @@ export default function SystemPage() {
           Check the application connection before you begin.
         </p>
       </div>
-      <ConnectionPlaceholder />
+      <HealthPanel detailed />
       <section className="flex items-start gap-4 rounded-xl border bg-card p-6">
         <ShieldCheck
           className="mt-0.5 shrink-0 text-primary"

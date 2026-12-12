@@ -1,18 +1,20 @@
 # Application foundation (Prompt 03)
 
-Status: implementation specification. Scope is the frontend/backend foundation
+Status: implemented and locally verified. Scope is the frontend/backend foundation
 requested in Prompt 03, a subset of roadmap P2. No business features are included.
 
 ## Decisions before implementation
 
-- Use Next.js 16.5.1 App Router, React 19.3.1, TypeScript, Tailwind CSS, and owned
-  shadcn/ui components generated with CLI 4.24.1. Use npm and one frontend lockfile.
+- Use Next.js 16.5.1 App Router, React 19.3.1, TypeScript 5.9.3, Tailwind CSS 4.3.5,
+  and owned shadcn/ui components generated with CLI 4.24.1. Use npm and one frontend lockfile.
   Registry versions were checked on 2026-12-12. Node 26.7.0 is installed locally.
-- Use Python 3.13 (installed 3.13.17), FastAPI, Pydantic Settings, and Uvicorn, with
-  uv and one backend lockfile. Resolve and lock supported dependency versions.
+- Use Python 3.13 (installed 3.13.17), FastAPI 0.168.0, Pydantic Settings 2.16.4,
+  and Uvicorn 0.56.0, with uv and one backend lockfile. TestClient uses httpx2,
+  the transport required by the resolved Starlette version.
 - Backend package: `apps/backend/src/datapulse`, one application factory, `core`
   configuration/logging/errors, `api/v1` routing, and a health module. Do not create
-  empty business-module implementations. Tests live in the root test directories.
+  empty business-module implementations. Python tests live in the root test
+  directories; frontend tests are colocated under the frontend workspace.
 - There is no persistence requirement in this prompt. PostgreSQL, SQLAlchemy,
   Alembic, Docker, CI, identity, pipeline registration, agents, and remediation
   remain subsequent specified work. Do not report the entire roadmap P2 complete.
@@ -57,13 +59,15 @@ queries, or fragments. Production requires explicit HTTPS origins.
 
 ## Frontend integration contract
 
-The API client has a bounded timeout, cancellation, response-shape validation,
+The API client has a five-second timeout, cancellation, response-shape validation,
 typed errors, and request correlation. It exposes separate pending, healthy,
 unavailable, and stale/error states; an earlier successful response never remains
 green after a failed refresh. Poll every 30 seconds while the page is visible,
 refresh on visibility return, cancel on unmount, and provide manual retry.
 Service health does not imply pipeline health. UI timestamps identify the most
 recent successful check or failed attempt.
+Reject checked timestamps more than 60 seconds away from the browser clock;
+this detects stale responses while requiring reasonably synchronised local clocks.
 
 Generate frontend API types from the backend OpenAPI schema; add a reproducible
 generation command and verify generated types during integration. Runtime checks
@@ -80,11 +84,16 @@ remain necessary because TypeScript types do not validate network responses.
 4. Integration feature: generated client contract, live health monitor, unit tests,
    Playwright desktop/mobile flows, real frontend-to-backend communication, blocked
    origin, unavailable/malformed responses, refresh/recovery, and accessibility.
+   Browser tests build and start the production frontend, checking console errors
+   during normal connection and navigation as well as desktop/mobile rendering.
 
 Tests use no cloud resources or private data. Browser integration starts only local
 processes; injected outage responses are test-controlled. Update setup and testing
 documentation with actual commands/results. Review diffs and secrets before each
 focused local commit. Do not push.
+
+Actual commands, results, and test limits are recorded in
+[application foundation verification](../../docs/testing/APPLICATION_FOUNDATION.md).
 
 References: [system architecture](../architecture/SYSTEM_ARCHITECTURE.md),
 [security architecture](../architecture/SECURITY_ARCHITECTURE.md),

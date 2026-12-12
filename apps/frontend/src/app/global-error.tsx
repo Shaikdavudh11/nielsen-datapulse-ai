@@ -1,10 +1,10 @@
 "use client";
 
 export default function GlobalError({
-  reset,
+  retry,
 }: {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: unknown;
+  retry: () => void;
 }) {
   return (
     <html lang="en">
@@ -20,7 +20,7 @@ export default function GlobalError({
           <h1>The workspace couldn’t start.</h1>
           <p>Reload the application to try again.</p>
           <button
-            onClick={reset}
+            onClick={retry}
             style={{ padding: "0.75rem 1rem", cursor: "pointer" }}
           >
             Reload workspace

@@ -5,6 +5,13 @@ assert that Nielsen uses our selected stack. The source categories and narrow
 job-description signals are in the
 [product evidence register](../requirements/PRODUCT_REQUIREMENTS.md).
 
+Prompt 03 implements the application foundation described in
+[feature 003](../features/003-application-foundation.md). Backend dependencies are
+locked in `apps/backend/uv.lock`; frontend dependencies in
+`apps/frontend/package-lock.json`. Only the frontend, backend, configuration,
+health contract, and local test tooling are installed. Other introduction gates
+below remain plans.
+
 ## Selection rules
 
 The master brief mandates Next.js, a primary FastAPI backend, and one PostgreSQL
@@ -24,7 +31,7 @@ approval; this phase does not add `LICENSE`.
 | Area | Technology and status | Purpose / justification | First introduction |
 | --- | --- | --- | --- |
 | Frontend | Next.js, React, TypeScript — selected by brief | One operator UI and typed API consumption; rendering/routing only, business authority stays in backend. | P2 shell; P3 feature screens |
-| UI styling | Tailwind CSS, shadcn/ui — proposed | Consistent accessible components when UI features need them; assess versions and component licensing then. | P3 |
+| UI styling | Tailwind CSS, shadcn/ui — implemented for the Prompt 03 shell | Responsive application shell and accessible primitives. Vendored shadcn MIT notice is retained; project licensing is still pending. | P2, moved earlier by explicit Prompt 03 requirement |
 | Backend | Python, FastAPI — selected by brief | One typed HTTP API with internal routers/use cases and generated OpenAPI. | P2 |
 | Contracts | Pydantic — selected baseline | Central settings and validated API/event DTOs; model validation does not replace authorisation. | P2 |
 | Persistence | PostgreSQL, SQLAlchemy, Alembic — selected baseline | One relational authority, transaction/unit-of-work abstractions, coordinated migrations. | P2 |
@@ -39,7 +46,7 @@ approval; this phase does not add `LICENSE`.
 | Tool protocol | MCP — optional/deferred | Only if a defined external tool integration requires it; same permissions, budgets, and evidence rules as direct tools. | After a specific feature spec |
 | AI orchestration | Deterministic Python workflow — selected baseline | Explicit state, tool scope, and auditability without an agent framework or extra deployable service. | P6 |
 | CI | GitHub Actions — proposed | Reproducible lint, type, unit, integration, migration, secret/dependency checks when code exists. | P2 onward; not created in Prompt 02 |
-| Testing | pytest for Python, a TypeScript test runner and Playwright for UI — proposed | Test layers from the NFRs; pin runner choices before writing their first tests. | P2/P3 onward |
+| Testing | pytest, Vitest/Testing Library, Playwright/axe — implemented foundation tooling | Python configuration/API/boundary tests, frontend unit/component tests, and real desktop/mobile browser integration. | P2 onward |
 | Deployment exercise | Kubernetes — deferred | Demonstrate resource limits, probes, network controls, and coordinated deployment after local reliability works. | P9 |
 | Cloud / IaC | AWS, Terraform — deferred | Reviewed, cost-bounded, reproducible deployment of the same application. | P9, only with explicit infrastructure approval |
 
