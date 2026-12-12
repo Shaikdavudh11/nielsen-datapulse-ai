@@ -11,12 +11,12 @@ infrastructure only.
 
 ## What You Can Run Locally
 
-| Mode | Use it for | Runs |
-| --- | --- | --- |
-| Quick application mode | Frontend/backend UI development and API health checks | FastAPI from source, Next.js from source |
-| Full synthetic stack | Kafka ingestion, PostgreSQL, MinIO, ETL, reliability, investigation data | Docker Compose API, consumer, PostgreSQL, Redpanda, MinIO |
-| Local Kubernetes exercise | Staged workload deployment and observability dashboards | kind, Prometheus, Grafana, Loki, application workloads |
-| Pure RCA demo | Root cause ranking without database or infrastructure | Python module only |
+| Mode                      | Use it for                                                               | Runs                                                      |
+| ------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------- |
+| Quick application mode    | Frontend/backend UI development and API health checks                    | FastAPI from source, Next.js from source                  |
+| Full synthetic stack      | Kafka ingestion, PostgreSQL, MinIO, ETL, reliability, investigation data | Docker Compose API, consumer, PostgreSQL, Redpanda, MinIO |
+| Local Kubernetes exercise | Staged workload deployment and observability dashboards                  | kind, Prometheus, Grafana, Loki, application workloads    |
+| Pure RCA demo             | Root cause ranking without database or infrastructure                    | Python module only                                        |
 
 Start with the full synthetic stack if your goal is to see the main platform
 workflow. Start with quick application mode if you only want to work on UI/API
@@ -36,14 +36,14 @@ Install these tools:
 
 Useful port expectations:
 
-| Port | Used by |
-| --- | --- |
-| `3000` | Local Next.js development server |
-| `8000` | Local FastAPI source server |
-| `18000` | Compose FastAPI API |
+| Port      | Used by                                  |
+| --------- | ---------------------------------------- |
+| `3000`  | Local Next.js development server         |
+| `8000`  | Local FastAPI source server              |
+| `18000` | Compose FastAPI API                      |
 | `19092` | Compose Redpanda external Kafka listener |
-| `13000` | Kubernetes frontend port-forward |
-| `13001` | Kubernetes Grafana port-forward |
+| `13000` | Kubernetes frontend port-forward         |
+| `13001` | Kubernetes Grafana port-forward          |
 
 ## Clone And Inspect
 
@@ -117,8 +117,10 @@ Open:
 http://127.0.0.1:3000
 ```
 
-The dashboard currently shows application health. It does not yet display the full
-incident, investigation, or consumer-lag workflow in the UI.
+The dashboard surfaces the full platform workspace across `/`, `/pipelines`,
+`/investigations`, `/recovery`, `/reports`, `/evaluations`, `/platform`, and
+`/system`, combining runtime probes with deterministic local simulations and
+explicitly disclosed simulated FinOps estimates.
 
 ## Run Reliability Evaluation
 
@@ -335,15 +337,15 @@ volumes, or the kind cluster unless you intentionally want to reset local state.
 
 ## Common Issues
 
-| Symptom | Check |
-| --- | --- |
-| Frontend shows API unavailable | Confirm `NEXT_PUBLIC_API_BASE_URL` points to `http://127.0.0.1:18000` for Compose or `http://127.0.0.1:8000` for source backend. Restart `npm run dev` after changing it. |
-| CORS error in browser | Make sure the backend allows the exact frontend origin. `localhost` and `127.0.0.1` are different origins. |
-| Compose API is unhealthy | Run `python3 scripts/local_stack.py status` and check PostgreSQL, Redpanda, MinIO, bootstrap, API, and consumer health. |
-| Consumer health is 503 | Allow startup time, then check Redpanda health and consumer logs. A stopped or unassigned consumer reports unavailable instead of pretending lag is zero. |
-| Docker build is slow | The first build compiles the pinned MinIO source image and can take several minutes. |
-| Kubernetes create refuses to run | The wrapper protects local machine capacity. Stop unrelated local clusters only with explicit owner approval. |
-| Reliability evaluation has no incidents | Generate and verify data first; healthy results do not create failure incidents. Some scenarios require specific failed or incomplete snapshots. |
+| Symptom                                 | Check                                                                                                                                                                             |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Frontend shows API unavailable          | Confirm `NEXT_PUBLIC_API_BASE_URL` points to `http://127.0.0.1:18000` for Compose or `http://127.0.0.1:8000` for source backend. Restart `npm run dev` after changing it. |
+| CORS error in browser                   | Make sure the backend allows the exact frontend origin. `localhost` and `127.0.0.1` are different origins.                                                                    |
+| Compose API is unhealthy                | Run `python3 scripts/local_stack.py status` and check PostgreSQL, Redpanda, MinIO, bootstrap, API, and consumer health.                                                         |
+| Consumer health is 503                  | Allow startup time, then check Redpanda health and consumer logs. A stopped or unassigned consumer reports unavailable instead of pretending lag is zero.                         |
+| Docker build is slow                    | The first build compiles the pinned MinIO source image and can take several minutes.                                                                                              |
+| Kubernetes create refuses to run        | The wrapper protects local machine capacity. Stop unrelated local clusters only with explicit owner approval.                                                                     |
+| Reliability evaluation has no incidents | Generate and verify data first; healthy results do not create failure incidents. Some scenarios require specific failed or incomplete snapshots.                                  |
 
 ## Important Safety Notes
 
