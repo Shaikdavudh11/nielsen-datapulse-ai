@@ -110,3 +110,9 @@ documents and simulated cost intelligence. It consumes public module contracts a
 does not persist a second reporting database. Cost reports disclose their source;
 simulated estimates are planning signals and cannot be marked or presented as AWS
 bills. See the [FinOps and reporting feature](../features/012-finops-reporting.md).
+
+The Terraform and CI/CD feature adds repository-level automation rather than a new
+business module. Terraform remains an approved-deployment blueprint and GitHub
+Actions enforce PR validation for tests, linting, type checks, dependency scans,
+container builds, security scans and deployment validation. See the
+[Terraform and CI/CD feature](../features/013-terraform-cicd.md).

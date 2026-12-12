@@ -1,0 +1,10 @@
+environment              = "dev"
+aws_region               = "us-east-1"
+availability_zones       = ["us-east-1a", "us-east-1b"]
+backend_image            = "111122223333.dkr.ecr.us-east-1.amazonaws.com/datapulse-backend:reviewed"
+frontend_image           = "111122223333.dkr.ecr.us-east-1.amazonaws.com/datapulse-frontend:reviewed"
+desired_count            = 1
+enable_nat_gateway       = false
+enable_msk               = false
+monthly_budget_limit_usd = 75
+alert_email              = ""

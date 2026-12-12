@@ -52,10 +52,10 @@ approval; this phase does not add `LICENSE`.
 | AI | Provider-neutral LLM adapter and typed tool calling — selected design; provider deferred | Structured evidence-backed assistance with strict budgets and deterministic fallback. | P6 |
 | Tool protocol | MCP — optional/deferred | Only if a defined external tool integration requires it; same permissions, budgets, and evidence rules as direct tools. | After a specific feature spec |
 | AI orchestration | Deterministic Python workflow — selected baseline | Explicit state, tool scope, and auditability without an agent framework or extra deployable service. | P6 |
-| CI | GitHub Actions — proposed | Reproducible lint, type, unit, integration, migration, secret/dependency checks when code exists. | P2 onward; not created during the specification baseline |
+| CI | GitHub Actions — implemented for PR validation | Reproducible lint, type, unit, dependency, container, security and deployment validation before merge. | P2 onward |
 | Testing | pytest, Vitest/Testing Library, Playwright/axe — implemented foundation tooling | Python configuration/API/boundary tests, frontend unit/component tests, and real desktop/mobile browser integration. | P2 onward |
 | Deployment exercise | Kubernetes — deferred | Demonstrate resource limits, probes, network controls, and coordinated deployment after local reliability works. | P9 |
-| Cloud / IaC | AWS, Terraform — deferred | Reviewed, cost-bounded, reproducible deployment of the same application. | P9, only with explicit infrastructure approval |
+| Cloud / IaC | AWS, Terraform — blueprint implemented, apply deferred | Reviewed, cost-bounded, reproducible deployment of the same application. | P9, only with explicit infrastructure approval |
 
 Prometheus/Loki/object storage maintain their own infrastructure data; they do not
 become additional application databases. No vector database, graph database,

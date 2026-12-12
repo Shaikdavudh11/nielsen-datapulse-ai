@@ -1,0 +1,11 @@
+environment              = "prod"
+aws_region               = "us-east-1"
+availability_zones       = ["us-east-1a", "us-east-1b", "us-east-1c"]
+backend_image            = "111122223333.dkr.ecr.us-east-1.amazonaws.com/datapulse-backend:reviewed"
+frontend_image           = "111122223333.dkr.ecr.us-east-1.amazonaws.com/datapulse-frontend:reviewed"
+desired_count            = 2
+enable_nat_gateway       = false
+enable_msk               = false
+db_instance_class        = "db.t4g.small"
+monthly_budget_limit_usd = 250
+alert_email              = ""
