@@ -9,7 +9,7 @@ MCP is not needed for these internal calls. The scope and security contract are 
 ## Run locally
 
 Upgrade through the existing privileged bootstrap/migration procedure to revision
-0007 and run the updated backend release. Runtime credentials receive
+0008 (current head; investigation storage was introduced in 0007) and run the updated backend release. Runtime credentials receive
 SELECT/INSERT/UPDATE on `investigations`; a database trigger permits only the first
 running-to-final transition and blocks finalized history updates/deletion/truncation.
 No retained application database is automatically migrated by tests.
@@ -112,3 +112,7 @@ There is no hosted authentication, incident UI, free-form log retrieval, autonom
 remediation, root-cause proof, multi-pipeline catalogue or performance SLA in this
 phase. The [verification report](../testing/AI_INVESTIGATION.md) distinguishes real
 PostgreSQL execution from simulated infrastructure/provider responses.
+
+Prompt 10 adds an explicit deterministic `analyze` command with a separate temporal
+analysis field. Existing `ask` behavior remains unchanged. See the
+[root cause and impact guide](ROOT_CAUSE_ANALYSIS.md).

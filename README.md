@@ -54,6 +54,12 @@ model-authored facts or infrastructure mutations. See the
 [investigation operator guide](docs/development/AI_INVESTIGATION.md) and
 [verification report](docs/testing/AI_INVESTIGATION.md).
 
+Temporal root cause analysis now correlates metrics, logs, Kubernetes events,
+Kafka status, ETL and deployment history against a versioned dependency graph.
+Reports distinguish recorded evidence, ranked hypotheses and potential downstream
+impact. See the [RCA operator guide](docs/development/ROOT_CAUSE_ANALYSIS.md),
+[three synthetic scenarios and test results](docs/testing/ROOT_CAUSE_ANALYSIS.md).
+
 The dashboard health indicator still describes the application process only.
 Pipeline registration, hosted identity, investigation UI, recovery verification,
 remediation and CI remain later work. No real Nielsen data or fabricated dashboard metrics are used.

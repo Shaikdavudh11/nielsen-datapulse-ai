@@ -17,7 +17,7 @@ avoids empty implementations and tables without a use case.
 | Infrastructure monitoring | telemetry | Normalise observations through read-only adapter ports | Evidence repository; authorised queries | Timeout, stale signal, redaction, bounded labels |
 | Incident management | incidents | Correlate/transition Incident and IncidentEvent | Incident repository; authorised incident routes | Fingerprint deduplication, illegal transition, ordering |
 | AI orchestration | investigation | Bounded investigation workflow and provider/tool ports | Investigation repository; authorised start/read | Budget exhaustion, cancellation, untrusted tool evidence |
-| Root cause analysis | investigation | Evidence-backed hypotheses, confidence and references | Same investigation store; no parallel RCA database | Missing evidence, contradictory evidence, unsupported claims |
+| Root cause analysis | investigation | Evidence-backed hypotheses, heuristic rank factors and references | Same investigation store; no parallel RCA database | Missing evidence, contradictory evidence, unsupported claims |
 | Remediation | remediation | Versioned proposal, approval and execution contracts | Action repository; authenticated approval gates | Expiry, replay, self-approval, idempotency, stale state |
 | FinOps | reporting | Cost estimate with currency, interval, source and uncertainty | Read-only projections; no billing mutations | Missing price, stale estimate, unit conversion |
 | Reporting | reporting | Scoped summaries/projections through public module interfaces | Read-only queries after identity | Scope filtering, pagination, missing/partial data |
@@ -88,3 +88,11 @@ scoped DTOs; audit records share start/finish transactions. External reads/provi
 calls occur outside database transactions. The optional provider selects existing
 finding IDs and approved hypotheses; it cannot author factual claims or mutate
 infrastructure. See [feature 009](../features/009-ai-investigation.md).
+
+Prompt 10 introduces catalog-owned immutable graph versions, telemetry-owned
+correlation signal contracts, incidents-owned downstream traversal and scoped
+historical evaluations, and investigation-owned temporal ranking. The application
+workflow composes these public contracts with fixed read-only evidence adapters;
+no foreign ORM access or new business service is added. The existing finalized
+investigation report saves the exact DAG and evidence. General catalog entity CRUD
+remains deferred. See [feature 010](../features/010-root-cause-impact.md).

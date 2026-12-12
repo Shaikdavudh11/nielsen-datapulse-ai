@@ -40,6 +40,13 @@ deterministic findings, optional model tool selection, history and atomic audit.
 Live provider configuration is opt-in; hosted identity, UI, general free-form tool
 use, confirmed root causes and remediation remain gated.
 
+Prompt 10 implements versioned synthetic dependency graphs, temporal correlation,
+ranked evidence-based hypotheses and downstream impact under
+[feature 010](features/010-root-cause-impact.md). Local `analyze` reports reuse the
+investigation store; optional read-only monitoring/Kubernetes adapters remain
+opt-in. Confirmed causation, hosted identity, general pipeline registration,
+remediation and recovery verification remain outside this implementation.
+
 ## Delivery rules
 
 Use [AGENTS.md](../AGENTS.md) and the

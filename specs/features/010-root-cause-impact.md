@@ -143,3 +143,13 @@ reports and ask/show/list remain compatible. RCA explicitly runs offline and nev
 calls an LLM. Three PostgreSQL RCA tests plus nine prior investigation-history tests
 passed, including scope, graph snapshot retention, immutability, partial evidence,
 CLI round-trip and legacy report validation. Ruff and strict mypy passed.
+
+Final acceptance checkpoint: three reproducible labeled synthetic scenarios rank
+consumer memory exhaustion (80), consumer image-pull failure (80), and Kafka
+scheduling failure (75), with direct observed downstream failures distinguished
+from potential service impact. These heuristic scores are not accuracy estimates.
+The full backend regression passed 248 tests with no skips, Ruff/format and strict
+mypy passed, local documentation links resolved, and the complete Prompt 10 diff
+passed secret scanning. See the [operator guide](../../docs/development/ROOT_CAUSE_ANALYSIS.md)
+and [verification report](../../docs/testing/ROOT_CAUSE_ANALYSIS.md). Optional live
+readers were tested with fixtures, not against running monitoring/Kubernetes APIs.
