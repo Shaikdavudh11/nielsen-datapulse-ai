@@ -3,8 +3,9 @@
 from typing import Literal, Self
 from urllib.parse import urlsplit
 
-from pydantic import field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy.engine import make_url
 
 
 class Settings(BaseSettings):
@@ -16,6 +17,24 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     docs_enabled: bool | None = None
+    database_url: SecretStr | None = None
+    database_pool_size: int = Field(default=5, ge=1, le=20)
+    database_pool_timeout: int = Field(default=3, ge=1, le=30)
+
+    @field_validator("database_url")
+    @classmethod
+    def validate_database_url(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None:
+            return None
+        try:
+            url = make_url(value.get_secret_value())
+            if url.drivername != "postgresql+psycopg" or not url.database or not url.host:
+                raise ValueError
+        except Exception:
+            raise ValueError(
+                "Database URL must use postgresql+psycopg with host and database"
+            ) from None
+        return value
 
     @field_validator("cors_origins")
     @classmethod
@@ -49,6 +68,10 @@ class Settings(BaseSettings):
             or any(not origin.startswith("https://") for origin in self.cors_origins)
         ):
             raise ValueError("Production requires explicit HTTPS CORS origins")
+        if self.database_url and self.environment == "production":
+            url = make_url(self.database_url.get_secret_value())
+            if url.query.get("sslmode") != "verify-full":
+                raise ValueError("Production database connections require sslmode=verify-full")
         return self
 
     @property

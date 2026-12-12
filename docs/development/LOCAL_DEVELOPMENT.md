@@ -165,3 +165,29 @@ live in `apps/frontend/e2e`, using the frontend's one dependency manifest. No
 separate test application or business service is created. Failure traces and
 screenshots go to ignored `apps/frontend/test-results`; inspect them locally and
 do not publish any future traces containing sensitive data.
+
+## PostgreSQL foundation (Prompt 04)
+
+Use PostgreSQL 17 for local verification. Set `DATAPULSE_DATABASE_URL` in the shell
+using the `postgresql+psycopg://` scheme, database name, host and runtime credentials.
+Do not commit the URL or print it in diagnostics. Production requires
+`sslmode=verify-full` and trusted CA configuration. Run migrations with a separate
+DDL-capable account; the runtime account must not own schemas or be a superuser.
+
+From `apps/backend`, after `uv sync --frozen`, run `uv run alembic upgrade head`
+using migration credentials, then start the existing Uvicorn command with runtime
+credentials. Migrations never run automatically on startup. Review backups and
+migration reversibility before applying to persistent databases. Downgrades may
+remove feature data and require explicit approval outside disposable tests.
+
+`GET /health/database` returns 200 only when configured, reachable, and at the
+application's expected migration revision; otherwise it returns a safe 503.
+Existing application health endpoints retain their original meaning. The pool has
+five connections by default, no overflow, three-second acquisition/connect limits,
+five-second statement and two-second lock limits, and stale-connection pre-ping.
+`DATAPULSE_DATABASE_POOL_SIZE` accepts 1–20 and `DATAPULSE_DATABASE_POOL_TIMEOUT`
+accepts 1–30 seconds. Transactions commit on success and roll back on exceptions;
+failed transactions are not automatically replayed. Shutdown disposes the pool.
+
+The existing UI does not consume the separate database probe yet. A green
+application indicator must not be read as database readiness.

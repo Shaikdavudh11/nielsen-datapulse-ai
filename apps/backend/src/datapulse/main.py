@@ -14,6 +14,7 @@ from starlette.exceptions import HTTPException
 from datapulse.api.probes import router as probes_router
 from datapulse.api.v1.router import router as api_router
 from datapulse.core.config import Settings
+from datapulse.core.database import Database
 from datapulse.core.errors import (
     ApplicationError,
     application_error_handler,
@@ -43,12 +44,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.database = Database(settings) if settings.database_url else None
         state.ready = True
         logger.info("application.started")
         try:
             yield
         finally:
             state.ready = False
+            if app.state.database is not None:
+                app.state.database.close()
             logger.info("application.stopped")
 
     app = FastAPI(

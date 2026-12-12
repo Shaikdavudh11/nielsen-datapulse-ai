@@ -1,0 +1,26 @@
+from alembic import context
+from datapulse.core.config import Settings
+from datapulse.core.database import Base, Database
+
+settings = Settings()
+if settings.database_url is None:
+    raise RuntimeError("DATAPULSE_DATABASE_URL is required for migrations")
+if context.is_offline_mode():
+    context.configure(
+        url=settings.database_url.get_secret_value(),
+        target_metadata=Base.metadata,
+        literal_binds=True,
+    )
+    with context.begin_transaction():
+        context.run_migrations()
+else:
+    database = Database(settings)
+    try:
+        with database.engine.connect() as connection:
+            context.configure(
+                connection=connection, target_metadata=Base.metadata, compare_type=True
+            )
+            with context.begin_transaction():
+                context.run_migrations()
+    finally:
+        database.close()

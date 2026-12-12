@@ -25,6 +25,7 @@ def test_lifespan_health_contract_and_openapi() -> None:
         assert datetime.fromisoformat(body["checked_at"]).tzinfo is not None
         schema = client.get("/openapi.json").json()
         assert set(schema["paths"]) == {
+            "/health/database",
             "/health/live",
             "/health/ready",
             "/api/v1/health",
