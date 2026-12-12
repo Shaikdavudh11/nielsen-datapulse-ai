@@ -37,6 +37,9 @@
 }
 
 @layer base {
+  html {
+    scroll-padding-top: 6rem;
+  }
   * {
     @apply border-border;
   }

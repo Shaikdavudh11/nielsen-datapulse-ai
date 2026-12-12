@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, fetchHealth, fetchPlatformOverview } from "./client";
+import {
+  ApiError,
+  fetchHealth,
+  fetchPlatformOverview,
+  runInvestigation,
+  simulatePipeline,
+  simulateRemediation,
+} from "./client";
 import { parseApiBaseUrl } from "./config";
 
 const requestId = "48c30320-4fee-42c1-8ea2-dc189f84fa9e";
@@ -237,5 +244,41 @@ describe("platform overview API client", () => {
     await expect(fetchPlatformOverview()).rejects.toMatchObject({
       code: "invalid_response",
     });
+  });
+
+  it("posts simulation and investigation payloads with JSON headers and no credentials", async () => {
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json({ preset: "healthy" }))
+      .mockResolvedValueOnce(json({ scenario: "consumer-oom" }))
+      .mockResolvedValueOnce(json({ outcome: "verified" }));
+    vi.stubGlobal("fetch", fetch);
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://127.0.0.1:9000");
+
+    await simulatePipeline({ preset: "healthy" });
+    await runInvestigation({
+      scenario: "consumer-oom",
+      question: "Why did ETL fail?",
+    });
+    await simulateRemediation({
+      action: "restart_workload",
+      target: "consumer",
+    });
+
+    expect(fetch).toHaveBeenNthCalledWith(
+      1,
+      "http://127.0.0.1:9000/api/v1/platform/pipelines/simulate",
+      expect.objectContaining({ method: "POST", credentials: "omit" }),
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      "http://127.0.0.1:9000/api/v1/platform/investigate",
+      expect.objectContaining({ method: "POST", credentials: "omit" }),
+    );
+    expect(fetch).toHaveBeenNthCalledWith(
+      3,
+      "http://127.0.0.1:9000/api/v1/platform/remediation/simulate",
+      expect.objectContaining({ method: "POST", credentials: "omit" }),
+    );
   });
 });

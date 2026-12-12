@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const apiUrl = "http://127.0.0.1:8001/api/v1/health";
+const healthUrl = "http://127.0.0.1:8001/api/v1/health";
+const overviewUrl = "http://127.0.0.1:8001/api/v1/platform/overview";
 
 test("connects the browser to the real backend with CORS and correlation", async ({
   page,
@@ -11,28 +12,36 @@ test("connects the browser to the real backend with CORS and correlation", async
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  const responsePromise = page.waitForResponse(
+  const overviewPromise = page.waitForResponse(
     (response) =>
-      response.url() === apiUrl && response.request().method() === "GET",
+      response.url() === overviewUrl && response.request().method() === "GET",
   );
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Operations overview" }),
+    page.getByRole("heading", { name: "DataOps control plane" }),
   ).toBeVisible();
+  const overviewResponse = await overviewPromise;
+  expect(overviewResponse.status()).toBe(200);
+  expect(overviewResponse.headers()["access-control-allow-origin"]).toBe(
+    "http://127.0.0.1:3100",
+  );
+  expect(overviewResponse.headers()["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
+
+  const healthPromise = page.waitForResponse(
+    (response) =>
+      response.url() === healthUrl && response.request().method() === "GET",
+  );
+  await page.goto("/system");
   await expect(
     page.getByRole("status", { name: "Application connection status" }),
   ).toHaveText("Connected");
-  const response = await responsePromise;
-  expect(response.status()).toBe(200);
-  expect((await response.json()).scope).toBe("application");
-  expect(response.headers()["access-control-allow-origin"]).toBe(
-    "http://127.0.0.1:3100",
-  );
-  expect(response.headers()["x-request-id"]).toMatch(/^[0-9a-f-]{36}$/);
+  const healthResponse = await healthPromise;
+  expect(healthResponse.status()).toBe(200);
+  expect((await healthResponse.json()).scope).toBe("application");
   expect(errors).toEqual([]);
 });
 
-test("navigates using the desktop sidebar or accessible mobile sheet", async ({
+test("navigates across all platform module pages without runtime errors", async ({
   page,
   isMobile,
 }) => {
@@ -41,25 +50,79 @@ test("navigates using the desktop sidebar or accessible mobile sheet", async ({
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
+
   await page.goto("/");
-  if (isMobile)
-    await page.getByRole("button", { name: "Open navigation" }).click();
-  await page
-    .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("link", { name: "System status" })
-    .click();
   await expect(
-    page.getByRole("heading", { name: "System status", exact: true }),
+    page.getByRole("heading", { name: "DataOps control plane" }),
   ).toBeVisible();
+
+  const routes: { link: string; heading: string }[] = [
+    { link: "Pipelines & ETL", heading: "Pipelines & data quality" },
+    {
+      link: "Investigations & RCA",
+      heading: "Investigations & downstream impact",
+    },
+    { link: "Recovery & Policy", heading: "Recovery & action guardrails" },
+    { link: "Reports & FinOps", heading: "Reports & cost optimization" },
+    { link: "Failure Evaluations", heading: "Failure testing & evaluation" },
+    {
+      link: "Security & Infra",
+      heading: "Security, observability & infrastructure",
+    },
+    { link: "System status", heading: "System status" },
+  ];
+
+  for (const route of routes) {
+    if (isMobile) {
+      await page.getByRole("button", { name: "Open navigation" }).click();
+    }
+    await page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: route.link })
+      .click();
+    await expect(
+      page.getByRole("heading", { name: route.heading, exact: true }),
+    ).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth,
+      ),
+    ).toBe(false);
+  }
+
+  // Exercise interactive POST workflows end-to-end against real FastAPI.
+  await page.goto("/pipelines");
+  const allEightButton = page.getByRole("button", {
+    name: /All 8 failure rules/i,
+  });
+  await expect(allEightButton).toBeVisible();
+  await allEightButton.scrollIntoViewIfNeeded();
+  await allEightButton.click();
   await expect(
-    page.getByRole("status", { name: "Application connection status" }),
-  ).toHaveText("Connected");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth > window.innerWidth,
-    ),
-  ).toBe(false);
+    page.getByText(/ETL rejected publication: incomplete_input/i),
+  ).toBeVisible();
+
+  await page.goto("/investigations");
+  const askButton = page.getByRole("button", {
+    name: "Run grounded investigation",
+  });
+  await expect(askButton).toBeVisible();
+  await askButton.scrollIntoViewIfNeeded();
+  await askButton.click();
+  await expect(page.getByText("Backend-rendered findings")).toBeVisible();
+
+  await page.goto("/recovery");
+  const evaluateButton = page.getByRole("button", {
+    name: "Evaluate guardrail",
+  });
+  await expect(evaluateButton).toBeVisible();
+  await evaluateButton.scrollIntoViewIfNeeded();
+  await evaluateButton.click();
+  await expect(page.getByText("Outcome: Verified")).toBeVisible();
+
+  await page.goto("/evaluations");
+  await expect(page.getByText("Pipeline recovers successfully")).toBeVisible();
+
   expect(errors).toEqual([]);
 });
 
@@ -70,7 +133,7 @@ test("shows a pending state while the health response is delayed", async ({
   const barrier = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route(apiUrl, async (route) => {
+  await page.route(healthUrl, async (route) => {
     await barrier;
     await route.continue();
   });
@@ -87,7 +150,7 @@ test("shows a pending state while the health response is delayed", async ({
 test("recovers from an unavailable API through manual retry", async ({
   page,
 }) => {
-  await page.route(apiUrl, (route) => route.abort("failed"));
+  await page.route(healthUrl, (route) => route.abort("failed"));
   await page.goto("/system");
   await expect(
     page.getByRole("status", { name: "Application connection status" }),
@@ -95,7 +158,7 @@ test("recovers from an unavailable API through manual retry", async ({
   await expect(
     page.getByText("The application is ready to respond."),
   ).toHaveCount(0);
-  await page.unroute(apiUrl);
+  await page.unroute(healthUrl);
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(
     page.getByRole("status", { name: "Application connection status" }),
@@ -109,7 +172,7 @@ test("does not leave a previous green status after a failed refresh", async ({
   await expect(
     page.getByRole("status", { name: "Application connection status" }),
   ).toHaveText("Connected");
-  await page.route(apiUrl, (route) => route.abort("failed"));
+  await page.route(healthUrl, (route) => route.abort("failed"));
   await page
     .getByRole("button", { name: "Refresh application status" })
     .click();
@@ -122,7 +185,7 @@ test("does not leave a previous green status after a failed refresh", async ({
 });
 
 test("rejects a malformed successful response", async ({ page }) => {
-  await page.route(apiUrl, (route) =>
+  await page.route(healthUrl, (route) =>
     route.fulfill({
       status: 200,
       contentType: "application/json",
@@ -142,7 +205,7 @@ test("rejects a malformed successful response", async ({ page }) => {
 test("rejects an unapproved browser origin at preflight", async ({
   request,
 }) => {
-  const response = await request.fetch(apiUrl, {
+  const response = await request.fetch(healthUrl, {
     method: "OPTIONS",
     headers: {
       Origin: "https://unapproved.example",
@@ -160,8 +223,8 @@ test("has no detected accessibility violations or horizontal overflow", async ({
 }) => {
   await page.goto("/");
   await expect(
-    page.getByRole("status", { name: "Application connection status" }),
-  ).toHaveText("Connected");
+    page.getByRole("heading", { name: "DataOps control plane" }),
+  ).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth,
@@ -191,6 +254,6 @@ test("shows the not-found page with a working return link", async ({
   await expect(page.getByText("Page not found", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Back to overview" }).click();
   await expect(
-    page.getByRole("heading", { name: "Operations overview" }),
+    page.getByRole("heading", { name: "DataOps control plane" }),
   ).toBeVisible();
 });

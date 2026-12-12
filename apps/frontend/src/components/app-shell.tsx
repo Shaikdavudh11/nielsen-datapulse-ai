@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { startTransition, useState } from "react";
 import {
   Activity,
+  AlertTriangle,
   ArrowUpRight,
   AudioLines,
   ChevronRight,
@@ -12,6 +13,7 @@ import {
   FileText,
   GitBranch,
   LayoutDashboard,
+  Lock,
   Menu,
   SearchCheck,
   ShieldCheck,
@@ -27,10 +29,21 @@ import {
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 
-const navigation = [
+const workspaceNav = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/system", label: "System status", icon: Activity },
 ];
+
+const moduleNav = [
+  { href: "/pipelines", label: "Pipelines & ETL", icon: GitBranch },
+  { href: "/investigations", label: "Investigations & RCA", icon: SearchCheck },
+  { href: "/recovery", label: "Recovery & Policy", icon: ShieldCheck },
+  { href: "/reports", label: "Reports & FinOps", icon: FileText },
+  { href: "/evaluations", label: "Failure Evaluations", icon: AlertTriangle },
+  { href: "/platform", label: "Security & Infra", icon: Lock },
+];
+
+const allNav = [...workspaceNav, ...moduleNav];
 
 function Brand() {
   return (
@@ -54,63 +67,78 @@ function Brand() {
   );
 }
 
+function NavGroup({
+  title,
+  items,
+  pathname,
+  onNavigate,
+}: {
+  title: string;
+  items: typeof workspaceNav;
+  pathname: string;
+  onNavigate?: () => void;
+}) {
+  return (
+    <div>
+      <p className="mb-2 px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a5b7ae]">
+        {title}
+      </p>
+      <div className="space-y-1">
+        {items.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            onClick={onNavigate}
+            aria-current={pathname === href ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-white/10",
+              pathname === href
+                ? "bg-[#2d453a] font-medium text-white"
+                : "text-[#bfcbc5]",
+            )}
+          >
+            <Icon size={17} aria-hidden="true" />
+            <span className="truncate">{label}</span>
+            {pathname === href && (
+              <ChevronRight
+                className="ml-auto shrink-0"
+                size={14}
+                aria-hidden="true"
+              />
+            )}
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function Navigation({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main navigation" className="mt-10 space-y-1.5">
-      <p className="mb-3 px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a5b7ae]">
-        Workspace
-      </p>
-      {navigation.map(({ href, label, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          onClick={onNavigate}
-          aria-current={pathname === href ? "page" : undefined}
-          className={cn(
-            "flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors hover:bg-white/10",
-            pathname === href
-              ? "bg-[#2d453a] font-medium text-white"
-              : "text-[#bfcbc5]",
-          )}
-        >
-          <Icon size={18} aria-hidden="true" />
-          {label}
-          {pathname === href && (
-            <ChevronRight className="ml-auto" size={14} aria-hidden="true" />
-          )}
-        </Link>
-      ))}
-      <p className="px-3 pb-2 pt-8 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a5b7ae]">
-        Visible in overview
-      </p>
-      {[
-        { label: "Pipelines", icon: GitBranch },
-        { label: "Investigations", icon: SearchCheck },
-        { label: "Recovery", icon: ShieldCheck },
-        { label: "Reports", icon: FileText },
-      ].map(({ label, icon: Icon }) => (
-        <span
-          key={label}
-          className="flex items-center gap-3 px-3 py-3 text-sm text-[#a5b7ae]"
-        >
-          <Icon size={18} aria-hidden="true" />
-          {label}
-          <span className="ml-auto rounded border border-[#4b6055] px-1.5 py-0.5 text-[10px]">
-            Live
-          </span>
-        </span>
-      ))}
+    <nav aria-label="Main navigation" className="mt-8 space-y-6">
+      <NavGroup
+        title="Workspace"
+        items={workspaceNav}
+        pathname={pathname}
+        onNavigate={onNavigate}
+      />
+      <NavGroup
+        title="Platform modules"
+        items={moduleNav}
+        pathname={pathname}
+        onNavigate={onNavigate}
+      />
     </nav>
   );
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   return (
-    <div className="flex h-full flex-col p-6 text-white">
+    <div className="flex h-full flex-col overflow-y-auto p-6 text-white">
       <Brand />
       <Navigation onNavigate={onNavigate} />
-      <div className="mt-auto pt-10">
+      <div className="mt-auto pt-8">
         <div className="rounded-xl border border-[#40584b] p-4">
           <CircleHelp
             size={18}
@@ -130,7 +158,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <div>
             <p className="text-xs font-medium">Local workspace</p>
             <p className="mt-0.5 text-[11px] text-[#adbbb3]">
-              Platform overview
+              Modular monolith
             </p>
           </div>
         </div>
@@ -143,7 +171,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const current =
-    navigation.find((item) => item.href === pathname)?.label ?? "Workspace";
+    allNav.find((item) => item.href === pathname)?.label ?? "Workspace";
   return (
     <div className="min-h-dvh">
       <a
@@ -180,7 +208,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   Workspace navigation
                 </SheetTitle>
                 <SheetDescription className="sr-only">
-                  Navigate between overview and system status.
+                  Navigate between platform workspaces and modules.
                 </SheetDescription>
                 <SidebarContent onNavigate={() => setOpen(false)} />
               </SheetContent>

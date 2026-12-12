@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { ShieldCheck } from "lucide-react";
 import { HealthPanel } from "@/components/health-panel";
+import { SystemPosturePanel } from "@/components/system-posture-panel";
 
 export const metadata: Metadata = { title: "System status" };
 
@@ -15,10 +16,12 @@ export default function SystemPage() {
           System status
         </h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          Check the application connection before you begin.
+          Monitor live FastAPI readiness alongside database, Kafka consumer, and
+          observability probe posture.
         </p>
       </div>
       <HealthPanel detailed />
+      <SystemPosturePanel />
       <section className="flex items-start gap-4 rounded-xl border bg-card p-6">
         <ShieldCheck
           className="mt-0.5 shrink-0 text-primary"
@@ -26,11 +29,13 @@ export default function SystemPage() {
           aria-hidden="true"
         />
         <div>
-          <h2 className="text-sm font-semibold">Know what is being checked</h2>
+          <h2 className="text-sm font-semibold">
+            Probe separation & honest status
+          </h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">
-            Application availability is separate from pipeline health. No
-            pipelines, database connections, or cloud resources are monitored in
-            this foundation.
+            Application readiness stays independent from PostgreSQL and Kafka
+            consumer probes. Unconfigured dependencies report{" "}
+            <code>not_configured</code> rather than pretending to be healthy.
           </p>
         </div>
       </section>

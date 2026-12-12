@@ -4,11 +4,39 @@ import type { components } from "./schema";
 export type HealthResponse = components["schemas"]["HealthResponse"];
 export type PlatformOverviewResponse =
   components["schemas"]["PlatformOverviewResponse"];
+export type PipelinesWorkspaceResponse =
+  components["schemas"]["PipelinesWorkspaceResponse"];
+export type PipelineSimulationRequest =
+  components["schemas"]["PipelineSimulationRequest"];
+export type PipelineSimulationResponse =
+  components["schemas"]["PipelineSimulationResponse"];
+export type InvestigationsWorkspaceResponse =
+  components["schemas"]["InvestigationsWorkspaceResponse"];
+export type InvestigateRequest = components["schemas"]["InvestigateRequest"];
+export type InvestigateResponse = components["schemas"]["InvestigateResponse"];
+export type RemediationWorkspaceResponse =
+  components["schemas"]["RemediationWorkspaceResponse"];
+export type RemediationSimulationRequest =
+  components["schemas"]["RemediationSimulationRequest"];
+export type RemediationSimulationResponse =
+  components["schemas"]["RemediationSimulationResponse"];
+export type PlatformReportsDetailResponse =
+  components["schemas"]["PlatformReportsDetailResponse"];
+export type EvaluationReport = components["schemas"]["EvaluationReport"];
+export type MarkdownExportResponse =
+  components["schemas"]["MarkdownExportResponse"];
+export type SystemPostureResponse =
+  components["schemas"]["SystemPostureResponse"];
+export type ArchitectureInventoryResponse =
+  components["schemas"]["ArchitectureInventoryResponse"];
+
 export type HealthResult = { health: HealthResponse; requestId: string };
 export type PlatformOverviewResult = {
   overview: PlatformOverviewResponse;
   requestId: string;
 };
+export type ApiResult<T> = { data: T; requestId: string };
+
 export type ApiErrorCode =
   | "network_error"
   | "timeout"
@@ -95,28 +123,57 @@ function isPlatformOverviewResponse(
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function fetchHealth({
+type RequestOptions<T> = {
+  path: string;
+  label: string;
+  method?: "GET" | "POST";
+  body?: unknown;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+  validate?: (value: unknown) => value is T;
+  invalidMessage?: string;
+  extraCheck?: (data: T, correlation: string) => void;
+};
+
+async function requestJson<T>({
+  path,
+  label,
+  method = "GET",
+  body,
   signal,
   timeoutMs = 5000,
-}: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<HealthResult> {
+  validate,
+  invalidMessage,
+  extraCheck,
+}: RequestOptions<T>): Promise<ApiResult<T>> {
   const requestId = crypto.randomUUID();
   const controller = new AbortController();
   let timedOut = false;
   const cancel = () => controller.abort();
-  if (signal?.aborted)
+  if (signal?.aborted) {
     throw new ApiError("cancelled", "The check was cancelled.", requestId);
+  }
   signal?.addEventListener("abort", cancel, { once: true });
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
   }, timeoutMs);
   try {
-    const response = await fetch(`${getApiBaseUrl()}/api/v1/health`, {
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "X-Request-ID": requestId,
+    };
+    if (body !== undefined) {
+      headers["Content-Type"] = "application/json";
+    }
+    const response = await fetch(`${getApiBaseUrl()}${path}`, {
+      method,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
       cache: "no-store",
       mode: "cors",
       credentials: "omit",
-      headers: { Accept: "application/json", "X-Request-ID": requestId },
+      headers,
     });
     const returnedId = response.headers.get("X-Request-ID");
     const correlation =
@@ -125,7 +182,7 @@ export async function fetchHealth({
     if (!contentType.toLowerCase().includes("application/json")) {
       throw new ApiError(
         "invalid_response",
-        "The application returned an unreadable response.",
+        `The ${label} returned an unreadable response.`,
         correlation,
         response.status,
       );
@@ -136,7 +193,7 @@ export async function fetchHealth({
     } catch {
       throw new ApiError(
         "invalid_response",
-        "The application returned an unreadable response.",
+        `The ${label} returned an unreadable response.`,
         correlation,
         response.status,
       );
@@ -150,45 +207,69 @@ export async function fetchHealth({
         notReady ? "not_ready" : "http_error",
         notReady
           ? "The application is starting or stopping. Try again shortly."
-          : "The application could not complete the check.",
+          : `The ${label} could not be completed.`,
         correlation,
         response.status,
       );
     }
-    if (!isHealthResponse(data))
+    if (validate ? !validate(data) : !isRecord(data)) {
       throw new ApiError(
         "invalid_response",
-        "The health response did not match the expected format.",
+        invalidMessage ?? `The ${label} did not match the expected format.`,
         correlation,
         response.status,
       );
-    if (Math.abs(Date.now() - Date.parse(data.checked_at)) > 60_000) {
-      throw new ApiError(
-        "stale_response",
-        "The check timestamp is out of date. Confirm the application clock and try again.",
-        correlation,
-      );
     }
-    return { health: data, requestId: correlation };
+    const typed = data as T;
+    if (extraCheck) {
+      extraCheck(typed, correlation);
+    }
+    return { data: typed, requestId: correlation };
   } catch (error) {
-    if (timedOut)
+    if (timedOut) {
       throw new ApiError(
         "timeout",
-        "The application took too long to respond.",
+        `The ${label} took too long to respond.`,
         requestId,
       );
-    if (signal?.aborted)
+    }
+    if (signal?.aborted) {
       throw new ApiError("cancelled", "The check was cancelled.", requestId);
+    }
     if (error instanceof ApiError) throw error;
     throw new ApiError(
       "network_error",
-      "We couldn’t reach the application. Check that it is running, then try again.",
+      `We couldn’t reach the ${label}. Check that the API is running, then try again.`,
       requestId,
     );
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", cancel);
   }
+}
+
+export async function fetchHealth({
+  signal,
+  timeoutMs = 5000,
+}: { signal?: AbortSignal; timeoutMs?: number } = {}): Promise<HealthResult> {
+  const { data, requestId } = await requestJson<HealthResponse>({
+    path: "/api/v1/health",
+    label: "application",
+    signal,
+    timeoutMs,
+    validate: isHealthResponse,
+    invalidMessage: "The health response did not match the expected format.",
+    extraCheck: (health, correlation) => {
+      if (Math.abs(Date.now() - Date.parse(health.checked_at)) > 60_000) {
+        throw new ApiError(
+          "stale_response",
+          "The check timestamp is out of date. Confirm the application clock and try again.",
+          correlation,
+        );
+      }
+    },
+  });
+  return { health: data, requestId };
 }
 
 export async function fetchPlatformOverview({
@@ -198,75 +279,139 @@ export async function fetchPlatformOverview({
   signal?: AbortSignal;
   timeoutMs?: number;
 } = {}): Promise<PlatformOverviewResult> {
-  const requestId = crypto.randomUUID();
-  const controller = new AbortController();
-  let timedOut = false;
-  const cancel = () => controller.abort();
-  if (signal?.aborted)
-    throw new ApiError("cancelled", "The request was cancelled.", requestId);
-  signal?.addEventListener("abort", cancel, { once: true });
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, timeoutMs);
-  try {
-    const response = await fetch(
-      `${getApiBaseUrl()}/api/v1/platform/overview`,
-      {
-        signal: controller.signal,
-        cache: "no-store",
-        mode: "cors",
-        credentials: "omit",
-        headers: { Accept: "application/json", "X-Request-ID": requestId },
-      },
-    );
-    const returnedId = response.headers.get("X-Request-ID");
-    const correlation =
-      returnedId && uuidPattern.test(returnedId) ? returnedId : requestId;
-    const contentType = response.headers.get("content-type") ?? "";
-    if (!contentType.toLowerCase().includes("application/json")) {
-      throw new ApiError(
-        "invalid_response",
-        "The platform overview returned an unreadable response.",
-        correlation,
-        response.status,
-      );
-    }
-    const data: unknown = await response.json();
-    if (!response.ok) {
-      throw new ApiError(
-        "http_error",
-        "The platform overview could not be loaded.",
-        correlation,
-        response.status,
-      );
-    }
-    if (!isPlatformOverviewResponse(data)) {
-      throw new ApiError(
-        "invalid_response",
-        "The platform overview did not match the expected format.",
-        correlation,
-        response.status,
-      );
-    }
-    return { overview: data, requestId: correlation };
-  } catch (error) {
-    if (timedOut)
-      throw new ApiError(
-        "timeout",
-        "The platform overview took too long to respond.",
-        requestId,
-      );
-    if (signal?.aborted)
-      throw new ApiError("cancelled", "The request was cancelled.", requestId);
-    if (error instanceof ApiError) throw error;
-    throw new ApiError(
-      "network_error",
-      "We couldn’t reach the platform overview. Check that the API is running, then try again.",
-      requestId,
-    );
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", cancel);
-  }
+  const { data, requestId } = await requestJson<PlatformOverviewResponse>({
+    path: "/api/v1/platform/overview",
+    label: "platform overview",
+    signal,
+    timeoutMs,
+    validate: isPlatformOverviewResponse,
+  });
+  return { overview: data, requestId };
+}
+
+export function fetchPipelinesWorkspace(options?: {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}): Promise<ApiResult<PipelinesWorkspaceResponse>> {
+  return requestJson<PipelinesWorkspaceResponse>({
+    path: "/api/v1/platform/pipelines",
+    label: "pipelines workspace",
+    ...options,
+  });
+}
+
+export function simulatePipeline(
+  payload: Partial<PipelineSimulationRequest>,
+  options?: { signal?: AbortSignal; timeoutMs?: number },
+): Promise<ApiResult<PipelineSimulationResponse>> {
+  return requestJson<PipelineSimulationResponse>({
+    path: "/api/v1/platform/pipelines/simulate",
+    label: "pipeline simulation",
+    method: "POST",
+    body: payload,
+    ...options,
+  });
+}
+
+export function fetchInvestigationsWorkspace(options?: {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}): Promise<ApiResult<InvestigationsWorkspaceResponse>> {
+  return requestJson<InvestigationsWorkspaceResponse>({
+    path: "/api/v1/platform/investigations",
+    label: "investigations workspace",
+    ...options,
+  });
+}
+
+export function runInvestigation(
+  payload: InvestigateRequest,
+  options?: { signal?: AbortSignal; timeoutMs?: number },
+): Promise<ApiResult<InvestigateResponse>> {
+  return requestJson<InvestigateResponse>({
+    path: "/api/v1/platform/investigate",
+    label: "DataOps investigation",
+    method: "POST",
+    body: payload,
+    ...options,
+  });
+}
+
+export function fetchRemediationWorkspace(options?: {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}): Promise<ApiResult<RemediationWorkspaceResponse>> {
+  return requestJson<RemediationWorkspaceResponse>({
+    path: "/api/v1/platform/remediation",
+    label: "remediation workspace",
+    ...options,
+  });
+}
+
+export function simulateRemediation(
+  payload: Partial<RemediationSimulationRequest>,
+  options?: { signal?: AbortSignal; timeoutMs?: number },
+): Promise<ApiResult<RemediationSimulationResponse>> {
+  return requestJson<RemediationSimulationResponse>({
+    path: "/api/v1/platform/remediation/simulate",
+    label: "remediation simulator",
+    method: "POST",
+    body: payload,
+    ...options,
+  });
+}
+
+export function fetchReportsDetail(options?: {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}): Promise<ApiResult<PlatformReportsDetailResponse>> {
+  return requestJson<PlatformReportsDetailResponse>({
+    path: "/api/v1/platform/reports/detail",
+    label: "operational reports",
+    ...options,
+  });
+}
+
+export function fetchFailureEvaluation(options?: {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}): Promise<ApiResult<EvaluationReport>> {
+  return requestJson<EvaluationReport>({
+    path: "/api/v1/platform/failure-evaluation",
+    label: "failure evaluation",
+    ...options,
+  });
+}
+
+export function fetchFailureEvaluationMarkdown(options?: {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}): Promise<ApiResult<MarkdownExportResponse>> {
+  return requestJson<MarkdownExportResponse>({
+    path: "/api/v1/platform/failure-evaluation/export",
+    label: "failure evaluation export",
+    ...options,
+  });
+}
+
+export function fetchSystemPosture(options?: {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}): Promise<ApiResult<SystemPostureResponse>> {
+  return requestJson<SystemPostureResponse>({
+    path: "/api/v1/platform/system",
+    label: "system posture",
+    ...options,
+  });
+}
+
+export function fetchArchitectureInventory(options?: {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}): Promise<ApiResult<ArchitectureInventoryResponse>> {
+  return requestJson<ArchitectureInventoryResponse>({
+    path: "/api/v1/platform/architecture",
+    label: "architecture inventory",
+    ...options,
+  });
 }

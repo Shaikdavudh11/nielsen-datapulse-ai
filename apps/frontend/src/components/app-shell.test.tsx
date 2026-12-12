@@ -27,6 +27,7 @@ vi.mock("@/hooks/use-platform-overview", () => ({
             label: "Pipeline health",
             status: "implemented",
             detail: "Reliability rules are implemented.",
+            route: "/pipelines",
           },
         ],
         pipeline: {
@@ -101,6 +102,17 @@ describe("application shell", () => {
       "aria-current",
       "page",
     );
+    for (const label of [
+      "System status",
+      "Pipelines & ETL",
+      "Investigations & RCA",
+      "Recovery & Policy",
+      "Reports & FinOps",
+      "Failure Evaluations",
+      "Security & Infra",
+    ]) {
+      expect(screen.getByRole("link", { name: label })).toBeInTheDocument();
+    }
     expect(
       screen.getByRole("link", { name: "Skip to content" }),
     ).toHaveAttribute("href", "#main-content");
