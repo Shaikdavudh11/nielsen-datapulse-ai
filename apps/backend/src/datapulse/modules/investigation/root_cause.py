@@ -33,6 +33,12 @@ MECHANISMS = {
     "schema_rejected": ("schema_incompatibility", 35, True),
     "invalid_artifact": ("artifact_validation", 35, True),
     "digest_mismatch": ("artifact_integrity", 40, True),
+    "duplicate_records": ("duplicate_ingestion", 35, True),
+    "storage_unavailable": ("storage_availability", 40, True),
+    "database_connection_failed": ("database_connectivity", 40, True),
+    "downstream_unavailable": ("downstream_availability", 40, True),
+    "consumer_unavailable": ("consumer_crash", 35, True),
+    "remediation_failed": ("remediation_failure", 35, True),
     "deployment_changed": ("deployment_association", 10, False),
 }
 

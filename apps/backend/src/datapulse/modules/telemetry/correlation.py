@@ -41,6 +41,10 @@ SignalCode = Literal[
     "pipeline_stale",
     "invalid_artifact",
     "digest_mismatch",
+    "storage_unavailable",
+    "database_connection_failed",
+    "downstream_unavailable",
+    "remediation_failed",
 ]
 ALLOWED = {
     "metric": {
@@ -54,7 +58,16 @@ ALLOWED = {
         "throughput_low",
         "pipeline_stale",
     },
-    "log": {"consumer_failed", "etl_failed", "source_failed", "component_healthy"},
+    "log": {
+        "consumer_failed",
+        "etl_failed",
+        "source_failed",
+        "component_healthy",
+        "storage_unavailable",
+        "database_connection_failed",
+        "downstream_unavailable",
+        "remediation_failed",
+    },
     "kubernetes_event": {
         "oom_killed",
         "crash_loop",
@@ -71,9 +84,13 @@ ALLOWED = {
     "etl_history": {
         "etl_failed",
         "input_missing",
+        "schema_rejected",
         "invalid_artifact",
         "digest_mismatch",
         "duplicate_records",
+        "storage_unavailable",
+        "database_connection_failed",
+        "remediation_failed",
         "component_healthy",
     },
     "deployment": {"deployment_changed"},
