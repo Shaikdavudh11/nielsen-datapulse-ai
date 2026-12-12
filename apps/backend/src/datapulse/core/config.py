@@ -17,6 +17,13 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     cors_origins: list[str] = ["http://localhost:3000", "http://127.0.0.1:3000"]
     docs_enabled: bool | None = None
+    kafka_bootstrap_servers: str | None = None
+    kafka_group: str = Field(default="datapulse-audience-v1", pattern=r"^[a-z0-9-]{1,80}$")
+    object_endpoint: str | None = None
+    object_access_key: SecretStr | None = None
+    object_secret_key: SecretStr | None = None
+    object_bucket: str = Field(default="datapulse-processed", pattern=r"^[a-z][a-z0-9-]{2,62}$")
+    object_secure: bool = False
     database_url: SecretStr | None = None
     database_pool_size: int = Field(default=5, ge=1, le=20)
     database_pool_timeout: int = Field(default=3, ge=1, le=30)
@@ -72,6 +79,18 @@ class Settings(BaseSettings):
             url = make_url(self.database_url.get_secret_value())
             if url.query.get("sslmode") != "verify-full":
                 raise ValueError("Production database connections require sslmode=verify-full")
+        if self.environment == "production" and (
+            self.kafka_bootstrap_servers or self.object_endpoint
+        ):
+            raise ValueError(
+                "Synthetic streaming requires a separate hosted security specification"
+            )
+        if self.object_endpoint:
+            endpoint = urlsplit("//" + self.object_endpoint)
+            if not endpoint.hostname or endpoint.path or endpoint.username or endpoint.query:
+                raise ValueError("Object endpoint must be a host and optional port")
+            if not self.object_access_key or not self.object_secret_key:
+                raise ValueError("Object storage credentials are required")
         return self
 
     @property
