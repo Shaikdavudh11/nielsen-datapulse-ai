@@ -1,7 +1,7 @@
 # ADR-0002: Durable dataset jobs and database-authoritative publication
 
-Status: accepted for Prompt 06. The decision was specified before implementation in
-[feature 006](../../specs/features/006-etl-processing.md).
+Status: accepted for ETL processing. The decision was specified before implementation in
+[ETL processing feature](../../specs/features/006-etl-processing.md).
 
 The streaming foundation already stores validated, deduplicated synthetic events.
 Dataset aggregation needs recoverable execution without another business service

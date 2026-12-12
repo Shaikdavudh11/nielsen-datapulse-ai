@@ -108,5 +108,5 @@ application work begins; slower integration and scheduled exercises are added
 with their features. Quarantined/flaky tests must be visible, not silently ignored.
 
 For every release record requirement IDs, commands, environment, commit, outcomes,
-and known failures. Prompt 02 validates documentation only; this file does not
+and known failures. The specification baseline validates documentation only; this file does not
 assert that any runtime test, benchmark, security control, or restore has passed.

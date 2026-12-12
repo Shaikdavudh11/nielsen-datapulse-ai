@@ -3,7 +3,7 @@
 Status: implemented and verified for the scoped foundation. See
 [verification](../../docs/testing/DATABASE_FOUNDATION.md).
 
-Scope: Prompt 04. One PostgreSQL database, synchronous SQLAlchemy 2.x with psycopg
+Scope: Database and domain foundation. One PostgreSQL database, synchronous SQLAlchemy 2.x with psycopg
 3, one Alembic history, explicit transaction ownership, and tested module boundaries.
 No business microservices. Existing application health remains application-only.
 

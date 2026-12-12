@@ -1,4 +1,4 @@
-# Prompt 05 verification record
+# Synthetic Streaming Infrastructure Verification Record
 
 Verified locally on 2026-12-12 using Docker Desktop on macOS arm64. One backend
 image is reused by API, bootstrap, generator, consumer and verifier. PostgreSQL

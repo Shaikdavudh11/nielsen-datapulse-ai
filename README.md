@@ -65,7 +65,7 @@ Pipeline registration, hosted identity, investigation UI, recovery verification,
 remediation and CI remain later work. No real Nielsen data or fabricated dashboard metrics are used.
 
 See [local development](docs/development/LOCAL_DEVELOPMENT.md) for installation,
-configuration, startup, generated API contracts, and test commands. Prompt 03 scope
+configuration, startup, generated API contracts, and test commands. The application foundation scope
 and decisions are in the
 [application foundation specification](specs/features/003-application-foundation.md).
 

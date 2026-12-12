@@ -1,6 +1,6 @@
 # Database foundation verification
 
-Prompt 04 was verified locally on 2026-12-12 using Python 3.13.17, PostgreSQL 17,
+The database and domain foundation was verified locally on 2026-12-12 using Python 3.13.17, PostgreSQL 17,
 SQLAlchemy 2.0.59, Alembic 1.20.1 and psycopg 3.3.10. Dependencies are locked in
 `apps/backend/uv.lock`. The test cluster used a private Unix socket, with no TCP
 listener; no existing database was modified.

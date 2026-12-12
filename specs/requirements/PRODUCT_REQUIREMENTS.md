@@ -1,6 +1,6 @@
 # Product requirements
 
-Status: planning baseline for Prompt 02; no application capability is implemented.
+Status: product and architecture planning baseline; no application capability is implemented by this document.
 Source review date: 2026-12-12.
 
 ## Source basis and limits
@@ -82,7 +82,7 @@ action in the demo environment, and independently verify recovery.
 
 Requirement definitions and acceptance examples are in
 [FUNCTIONAL_REQUIREMENTS.md](FUNCTIONAL_REQUIREMENTS.md). “Later” means a dependency
-gated phase, not permission to implement it during Prompt 02.
+gated phase, not permission to implement it during the specification baseline.
 
 ## Boundaries and non-goals
 

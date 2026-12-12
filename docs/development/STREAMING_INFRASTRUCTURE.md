@@ -48,7 +48,7 @@ replay, conflict and malformed-message DLQ, offset commits, health and limited o
 permissions. It intentionally leaves its synthetic records in the persistent stores.
 It is not a load benchmark and should run only on this local fixture stack.
 
-Prompt 06 extends `verify` through deterministic ETL and dataset publication.
+The ETL processing feature extends `verify` through deterministic ETL and dataset publication.
 See [ETL processing](ETL_PROCESSING.md) for manifest jobs, retry/recovery commands,
 publication semantics and limits. Runtime grants now include job updates and
 history SELECT/INSERT with sequence USAGE; history UPDATE/DELETE remain denied.

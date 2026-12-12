@@ -3,7 +3,7 @@
 Status: implemented and locally verified. See
 [verification record](../../docs/testing/STREAMING_INFRASTRUCTURE.md).
 
-Prompt 05 explicitly advances the Redpanda/MinIO portion of roadmap P8. This is
+This feature explicitly advances the Redpanda/MinIO portion of roadmap P8. This is
 synthetic portfolio infrastructure, not Nielsen data or measurement methodology.
 One backend codebase/image supplies the API, bootstrap CLI, generator and consumer.
 The consumer is a process mode of that application, not a business microservice.

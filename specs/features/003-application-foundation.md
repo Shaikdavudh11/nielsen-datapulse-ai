@@ -1,7 +1,7 @@
-# Application foundation (Prompt 03)
+# Application Foundation
 
 Status: implemented and locally verified. Scope is the frontend/backend foundation
-requested in Prompt 03, a subset of roadmap P2. No business features are included.
+required for the initial application foundation, a subset of roadmap P2. No business features are included.
 
 ## Decisions before implementation
 

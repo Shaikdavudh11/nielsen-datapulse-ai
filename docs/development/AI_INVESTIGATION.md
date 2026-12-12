@@ -4,7 +4,7 @@ The DataOps Orchestrator is an in-process capability of the existing backend. It
 pipeline, Kafka, ETL and Kubernetes capabilities use controlled application tools;
 there are no separately deployed agents, agent SDK or new runtime dependency.
 MCP is not needed for these internal calls. The scope and security contract are in
-[feature 009](../../specs/features/009-ai-investigation.md).
+[AI investigation feature](../../specs/features/009-ai-investigation.md).
 
 ## Run locally
 
@@ -113,6 +113,6 @@ remediation, root-cause proof, multi-pipeline catalogue or performance SLA in th
 phase. The [verification report](../testing/AI_INVESTIGATION.md) distinguishes real
 PostgreSQL execution from simulated infrastructure/provider responses.
 
-Prompt 10 adds an explicit deterministic `analyze` command with a separate temporal
+The root cause analysis feature adds an explicit deterministic `analyze` command with a separate temporal
 analysis field. Existing `ask` behavior remains unchanged. See the
 [root cause and impact guide](ROOT_CAUSE_ANALYSIS.md).

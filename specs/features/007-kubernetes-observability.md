@@ -1,6 +1,6 @@
 # Local Kubernetes and observability
 
-Prompt 07 implements NFR-08/NFR-12 and the local Kubernetes subset of FR-18.
+The Kubernetes observability feature implements NFR-08/NFR-12 and the local Kubernetes subset of FR-18.
 This remains one modular monolith: frontend, API and a same-image consumer process;
 PostgreSQL, Redpanda, MinIO, Prometheus, Grafana and Loki are infrastructure.
 No AWS, hosted exposure, application authorization or new business service.

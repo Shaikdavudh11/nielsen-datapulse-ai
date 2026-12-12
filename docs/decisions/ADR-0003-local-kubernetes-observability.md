@@ -1,7 +1,7 @@
 # ADR-0003: Staged local Kubernetes and bounded observability
 
-Status: accepted for Prompt 07, specified before implementation in
-[feature 007](../../specs/features/007-kubernetes-observability.md).
+Status: accepted for local Kubernetes observability, specified before implementation in
+[Kubernetes observability feature](../../specs/features/007-kubernetes-observability.md).
 
 Use a dedicated single-node kind cluster and isolated kubeconfig. Deploy dependency,
 bootstrap, application and monitoring stages explicitly, with health gates and a

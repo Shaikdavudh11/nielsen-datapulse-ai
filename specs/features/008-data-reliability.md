@@ -1,6 +1,6 @@
 # Deterministic reliability intelligence
 
-Prompt 08 extends the synthetic audience pipeline inside the existing monolith.
+The data reliability feature extends the synthetic audience pipeline inside the existing monolith.
 This is our engineering design, not a claim about Nielsen systems. No LLM is used.
 
 ## Scope and implementation order

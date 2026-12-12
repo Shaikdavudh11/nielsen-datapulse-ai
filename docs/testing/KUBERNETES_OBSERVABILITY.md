@@ -1,4 +1,4 @@
-# Prompt 07 verification evidence
+# Kubernetes Observability Verification Evidence
 
 Verified locally on 2026-12-12 (UTC), on an Apple ARM64 Mac with 16 GiB RAM,
 Docker Desktop allocation about 7.75 GiB, kind 0.32.0 and Kubernetes 1.36.1.

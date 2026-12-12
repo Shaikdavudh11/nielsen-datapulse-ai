@@ -1,7 +1,7 @@
 # Application foundation verification
 
 Verified locally on 2026-12-12 for
-[Prompt 03](../../specs/features/003-application-foundation.md), on macOS arm64
+[application foundation specification](../../specs/features/003-application-foundation.md), on macOS arm64
 with Python 3.13.17 and the committed dependency lockfiles. These are local
 functional checks, not production availability or performance measurements.
 

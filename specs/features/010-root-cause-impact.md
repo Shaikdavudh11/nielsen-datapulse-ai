@@ -1,6 +1,6 @@
 # Temporal root cause and downstream impact analysis
 
-Prompt 10 implements FR-03/FR-08 and extends FR-09 inside the modular monolith.
+The root cause and downstream impact feature implements FR-03/FR-08 and extends FR-09 inside the modular monolith.
 No external business service, LLM-authoritative diagnosis or remediation is added.
 This is a synthetic portfolio pipeline, never a claim about Nielsen infrastructure.
 
@@ -149,7 +149,7 @@ consumer memory exhaustion (80), consumer image-pull failure (80), and Kafka
 scheduling failure (75), with direct observed downstream failures distinguished
 from potential service impact. These heuristic scores are not accuracy estimates.
 The full backend regression passed 248 tests with no skips, Ruff/format and strict
-mypy passed, local documentation links resolved, and the complete Prompt 10 diff
+mypy passed, local documentation links resolved, and the complete root cause analysis diff
 passed secret scanning. See the [operator guide](../../docs/development/ROOT_CAUSE_ANALYSIS.md)
 and [verification report](../../docs/testing/ROOT_CAUSE_ANALYSIS.md). Optional live
 readers were tested with fixtures, not against running monitoring/Kubernetes APIs.

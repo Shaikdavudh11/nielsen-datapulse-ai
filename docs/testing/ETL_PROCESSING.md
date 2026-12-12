@@ -1,4 +1,4 @@
-# Prompt 06 verification
+# ETL Processing Verification
 
 Verified locally on 2026-12-12. The backend suite passed **92 tests** with a real,
 disposable PostgreSQL 17 database; no tests were skipped. Ruff lint/format checks

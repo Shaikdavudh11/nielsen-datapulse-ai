@@ -1,6 +1,6 @@
 # Bounded evidence-based investigation
 
-Prompt 09 implements FR-09 and the local investigation subset of FR-15, retaining
+The AI investigation feature implements FR-09 and the local investigation subset of FR-15, retaining
 FR-13's verification gate and SEC-07/08/09. One backend release owns all orchestration,
 logical investigation capabilities, tools and history. No business microservices.
 

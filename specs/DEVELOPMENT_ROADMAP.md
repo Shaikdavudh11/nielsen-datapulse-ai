@@ -1,48 +1,48 @@
 # Development roadmap
 
-Status: dependency-ordered planning baseline. Prompt 02 creates documentation only.
+Status: dependency-ordered planning baseline. The product and architecture baseline creates documentation only.
 No application, workflow, infrastructure configuration, dependency installation,
 or deployment is authorised merely by appearing in this roadmap.
 
-Progress after Prompt 03: P1 specifications are committed. The Next.js/FastAPI
+Progress after the application foundation: P1 specifications are committed. The Next.js/FastAPI
 application foundation, live health integration, dependency lockfiles, and local
-tests are implemented under [feature 003](features/003-application-foundation.md).
+tests are implemented under the [application foundation feature](features/003-application-foundation.md).
 This completes only that specified subset of P2. PostgreSQL, SQLAlchemy/Alembic,
-Compose, and CI remained unimplemented at that point. Prompt 04 adds PostgreSQL,
+Compose, and CI remained unimplemented at that point. The database and domain foundation adds PostgreSQL,
 SQLAlchemy/Alembic, audit persistence, and module boundary checks under
-[feature 004](features/004-database-domain-foundation.md). Compose and CI still
+[database and domain foundation feature](features/004-database-domain-foundation.md). Compose and CI still
 remain; the whole P2 exit gate is not yet satisfied.
 
-Prompt 05 explicitly advances synthetic Kafka/MinIO infrastructure from P8 and
+The synthetic streaming infrastructure explicitly advances Kafka/MinIO infrastructure from P8 and
 adds Compose from P2. These do not imply completion of intervening identity,
 incident, AI or remediation features. See
-[feature 005](features/005-synthetic-data-infrastructure.md).
+[synthetic streaming infrastructure feature](features/005-synthetic-data-infrastructure.md).
 
-Prompt 06 implements the bounded synthetic ETL subset of P4: deterministic
+The ETL processing feature implements the bounded synthetic ETL subset of P4: deterministic
 transformation/enrichment, exact completeness, durable jobs/history and dataset
-publication under [feature 006](features/006-etl-processing.md). Identity/catalog,
+publication under the [ETL processing feature](features/006-etl-processing.md). Identity/catalog,
 continuous scheduling and general quality/observability features remain deferred.
 
-Prompt 07 implements the local observability subset of P5 and Kubernetes exercise
+The Kubernetes observability feature implements the local observability subset of P5 and Kubernetes exercise
 from P9: staged deployments, bounded metrics/logs, Grafana dashboards and synthetic
-failure/recovery checks. See [feature 007](features/007-kubernetes-observability.md).
+failure/recovery checks. See the [Kubernetes observability feature](features/007-kubernetes-observability.md).
 This does not complete incident management, hosted security, AWS or production SLOs.
 
-Prompt 08 adds deterministic telemetry rules and the detection/correlation subset
-of incident management under [feature 008](features/008-data-reliability.md).
+The data reliability feature adds deterministic telemetry rules and the detection/correlation subset
+of incident management under the [data reliability feature](features/008-data-reliability.md).
 Eight configurable detections, durable evidence, atomic audit and a local operator
 CLI are implemented. Identity, incident UI, full lifecycle/verification, impact
 analysis, continuous scheduling and AI remain deferred.
 
-Prompt 09 implements the bounded local investigation subset of P6 under
-[feature 009](features/009-ai-investigation.md): four controlled evidence capabilities,
+The AI investigation feature implements the bounded local investigation subset of P6 under
+[AI investigation feature](features/009-ai-investigation.md): four controlled evidence capabilities,
 deterministic findings, optional model tool selection, history and atomic audit.
 Live provider configuration is opt-in; hosted identity, UI, general free-form tool
 use, confirmed root causes and remediation remain gated.
 
-Prompt 10 implements versioned synthetic dependency graphs, temporal correlation,
+The root cause and downstream impact feature implements versioned synthetic dependency graphs, temporal correlation,
 ranked evidence-based hypotheses and downstream impact under
-[feature 010](features/010-root-cause-impact.md). Local `analyze` reports reuse the
+[root cause and downstream impact feature](features/010-root-cause-impact.md). Local `analyze` reports reuse the
 investigation store; optional read-only monitoring/Kubernetes adapters remain
 opt-in. Confirmed causation, hosted identity, general pipeline registration,
 remediation and recovery verification remain outside this implementation.
@@ -83,7 +83,7 @@ listed sequence as separate specified features where independently reviewable.
 | Phase | Scope and implementation order | Dependencies / decisions first | Exit evidence |
 | --- | --- | --- | --- |
 | P0 — repository foundation | Public repository, local connection, initial structure, instructions and ignore rules. Completed in prior work. | None. | Existing `b26647d` foundation commit and preserved master-instructions history. Prior push is historical; future pushes require explicit instruction. |
-| P1 — product and architecture | Requirements -> module/data/security architecture -> stack gates -> roadmap/ADR -> documentation validation. Completed in Prompt 02. | Supplied master brief and public evidence register; reconcile any additional project-knowledge brief if supplied. | Ten requested documents, valid internal references, requirements/phase traceability, explicit assumptions/decision register, local documentation commit. No runtime capability claimed by Prompt 02. |
+| P1 — product and architecture | Requirements -> module/data/security architecture -> stack gates -> roadmap/ADR -> documentation validation. Completed in the specification baseline. | Supplied master brief and public evidence register; reconcile any additional project-knowledge brief if supplied. | Ten requested documents, valid internal references, requirements/phase traceability, explicit assumptions/decision register, local documentation commit. No runtime capability claimed by the specification baseline. |
 | P2 — application foundation | Specify package layout -> central configuration/dependency lockfiles -> FastAPI and Next.js shells -> PostgreSQL/SQLAlchemy/Alembic -> health endpoints -> Compose -> basic CI/test tooling and boundary checks. | Runtime/package-manager versions, SQLAlchemy execution model, configuration schema, migration conventions, test tools. | Clean local startup, config failures, database connectivity, migration round-trip where safe, liveness/readiness, contract and boundary checks. FR-18 begins; NFR-01/NFR-14/NFR-15. |
 | P3 — access and registry | Identity/session/RBAC -> atomic audit -> pipeline/stage/dataset catalogue -> dependency graph/policy versions -> matching UI. | Identity provider/session library, resource scopes and grant model; no hosted auth stub. | FR-01–FR-03/FR-14 and relevant FR-15 screens; auth negatives, audit rollback, optimistic conflicts, graph cycles; SEC-01–SEC-04. |
 | P4 — deterministic pipeline and telemetry | Define fixtures/events -> synthetic stage runner -> ingestion/deduplication -> durable jobs -> health/freshness/quality rules -> instrumentation. | Event schemas, schedules, state transitions, job lease/retry rules, bounded fixture storage. | FR-04–FR-06; FS-02–FS-05; concurrent/reordered ingestion and crash recovery tested. Lag-specific rules remain deferred to P8. |
@@ -110,7 +110,7 @@ listed sequence as separate specified features where independently reviewable.
 | Item | Current position | Must resolve before |
 | --- | --- | --- |
 | Additional project-knowledge brief | No separate attachment was accessible. Current sources are fully identified in the PRD. | Implementing any feature that a later brief changes; reconcile requirements instead of assuming hidden details. |
-| Runtime/tool versions | Not installed or pinned in Prompt 02. | P2 dependency changes, with supported-version and compatibility checks. |
+| Runtime/tool versions | Not installed or pinned in the specification baseline. | P2 dependency changes, with supported-version and compatibility checks. |
 | SQLAlchemy/session model and detailed schema | Transaction/ownership invariants are fixed; concrete implementation follows a feature spec. | P2 persistence implementation. |
 | Identity provider/session package | OIDC plus backend sessions selected; provider/vendor undecided. | P3 authentication implementation and any hosted exposure. |
 | Numerical targets and resource fit | A-04 proposed profile, not an achieved SLA. | Benchmark publication or scope/target changes; record actual hardware and any revised rationale. |
@@ -118,7 +118,7 @@ listed sequence as separate specified features where independently reviewable.
 | Broker and object-store distribution | Kafka-compatible adapter and optional MinIO proposed. | P8 dependency introduction, with license/resource/compatibility review. |
 | New remediation actions | Only synthetic retry is in the baseline. | Any new executor; require its own threat cases, approval, idempotency and recovery specification. |
 | AWS deployment topology/budget | Private data plane and scoped access required; no account details assumed. | P9 Terraform implementation and approval-gated apply; no implicit spend authorisation. |
-| License | Owner approval pending from Prompt 01. | Adding `LICENSE` or declaring a repository license. |
+| License | Owner approval pending from the repository foundation. | Adding `LICENSE` or declaring a repository license. |
 
 These are recorded phase gates, not untracked architectural decisions. When one is
 resolved, update its owning specification/decision before the dependent code.
@@ -134,7 +134,7 @@ commands/outcomes and limitations. No fabricated test passes, uptime, scale,
 accuracy, or recovery improvements. Passing mocked tests does not establish live
 adapter compatibility or safe infrastructure operation.
 
-For Prompt 02, verify file presence, Markdown links/anchors, requirement references,
+For the specification baseline, verify file presence, Markdown links/anchors, requirement references,
 phase/decision consistency, diagrams where tooling permits, whitespace, and the
 documentation-only diff. Runtime tests are not applicable yet. Do not push the
 documentation commit unless the user separately requests it.

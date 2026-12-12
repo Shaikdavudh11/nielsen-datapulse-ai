@@ -1,6 +1,6 @@
 # Domain ownership and initial entity design
 
-Prompt 04 refines the existing modular monolith, retaining its owning module names.
+The database and domain foundation refines the existing modular monolith, retaining its owning module names.
 Each row defines service, domain/schema, repository and test responsibilities.
 Deferred modules gain executable layers and routes only with their feature; this
 avoids empty implementations and tables without a use case.
@@ -63,36 +63,36 @@ an explicitly reviewed migration or privileged operation. Runtime roles should
 receive SELECT/INSERT only on audit_logs and no schema ownership. The migration
 role owns DDL and is separate from the runtime role in hosted deployments.
 
-Prompt 06 introduces telemetry-owned ProcessingJob and append-only JobHistory
+The ETL processing feature introduces telemetry-owned ProcessingJob and append-only JobHistory
 tables. The explicit manifest provides identities before catalog registration
 exists; no fabricated pipeline/stage foreign keys or catalog Dataset table are
 added. Completed jobs retain output key/digest as publication metadata. History
 uses an internal monotonically increasing integer key to order transitions;
 business job identities remain UUIDs. See
-[feature 006](../features/006-etl-processing.md) and
+[ETL processing feature](../features/006-etl-processing.md) and
 [ADR-0002](../../docs/decisions/ADR-0002-durable-dataset-publication.md).
 
-Prompt 08 introduces telemetry-owned immutable delivery evidence and first-storage
+The data reliability feature introduces telemetry-owned immutable delivery evidence and first-storage
 completion timestamps, plus incidents-owned Incident and IncidentEvent tables.
 The fixed synthetic pipeline/group and optional job UUID form the correlation
 scope until the catalogue exists. Telemetry exports typed snapshots and pure rule
 results; incidents never imports telemetry ORM models or repositories. Incident
 changes and audit records share one transaction through audit's public interface.
 Healthy measurements clear a condition only; full incident resolution remains
-gated by the later verification workflow. See [feature 008](../features/008-data-reliability.md).
+gated by the later verification workflow. See the [data reliability feature](../features/008-data-reliability.md).
 
-Prompt 09 introduces investigation-owned runs and immutable finalized reports.
+The AI investigation feature introduces investigation-owned runs and immutable finalized reports.
 The DataOps Orchestrator composes pipeline, Kafka, ETL and Kubernetes capabilities
 through fixed application tools. Public incident/telemetry interfaces expose only
 scoped DTOs; audit records share start/finish transactions. External reads/provider
 calls occur outside database transactions. The optional provider selects existing
 finding IDs and approved hypotheses; it cannot author factual claims or mutate
-infrastructure. See [feature 009](../features/009-ai-investigation.md).
+infrastructure. See the [AI investigation feature](../features/009-ai-investigation.md).
 
-Prompt 10 introduces catalog-owned immutable graph versions, telemetry-owned
+The root cause and downstream impact feature introduces catalog-owned immutable graph versions, telemetry-owned
 correlation signal contracts, incidents-owned downstream traversal and scoped
 historical evaluations, and investigation-owned temporal ranking. The application
 workflow composes these public contracts with fixed read-only evidence adapters;
 no foreign ORM access or new business service is added. The existing finalized
 investigation report saves the exact DAG and evidence. General catalog entity CRUD
-remains deferred. See [feature 010](../features/010-root-cause-impact.md).
+remains deferred. See the [root cause and downstream impact feature](../features/010-root-cause-impact.md).

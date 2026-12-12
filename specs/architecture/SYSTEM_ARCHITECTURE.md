@@ -25,9 +25,9 @@ permission to select it silently while coding.
 | D-11 | Shared API/event contracts and minimal shared domain primitives; module-owned persistence models | [MODULAR_MONOLITH.md](MODULAR_MONOLITH.md); prevent accidental cross-module coupling. |
 | D-12 | Secrets via environment/managed injection, synthetic data, versioned tests and restore evidence | [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md) and [NFRs](../requirements/NON_FUNCTIONAL_REQUIREMENTS.md). |
 | D-13 | Dedicated staged local Kubernetes, bounded Prometheus metrics, native OTLP logs and Grafana dashboards | [ADR-0003](../../docs/decisions/ADR-0003-local-kubernetes-observability.md); resource-aware deployment and explicit telemetry gaps. |
-| D-14 | Telemetry-owned deterministic rules; incident correlation with immutable evidence and atomic audit; detector cannot resolve incidents | [Feature 008](../features/008-data-reliability.md); explicit unknown states and preservation of the verification gate. |
-| D-15 | Evidence-grounded in-process orchestration; fixed tools and server-rendered facts; optional model prioritization | [Feature 009](../features/009-ai-investigation.md); no model-authored infrastructure claims, no separate agent services, no unnecessary MCP server. |
-| D-16 | Immutable catalog DAG snapshots; bounded temporal evidence; deterministic hypothesis ranking and incidents-owned impact traversal | [Feature 010](../features/010-root-cause-impact.md); existing investigation store, no graph database or agent service, historical coverage gaps explicit, no causal-proof claims. |
+| D-14 | Telemetry-owned deterministic rules; incident correlation with immutable evidence and atomic audit; detector cannot resolve incidents | [Data reliability feature](../features/008-data-reliability.md); explicit unknown states and preservation of the verification gate. |
+| D-15 | Evidence-grounded in-process orchestration; fixed tools and server-rendered facts; optional model prioritization | [AI investigation feature](../features/009-ai-investigation.md); no model-authored infrastructure claims, no separate agent services, no unnecessary MCP server. |
+| D-16 | Immutable catalog DAG snapshots; bounded temporal evidence; deterministic hypothesis ranking and incidents-owned impact traversal | [Root cause and downstream impact feature](../features/010-root-cause-impact.md); existing investigation store, no graph database or agent service, historical coverage gaps explicit, no causal-proof claims. |
 
 ## Logical system view
 
@@ -147,4 +147,4 @@ This architecture set is the planning baseline. Before each feature, record its
 API/event schemas, migrations, affected decisions, threat cases, and acceptance
 tests in a feature specification. Resolve the phase's open choices in
 [DEVELOPMENT_ROADMAP.md](../DEVELOPMENT_ROADMAP.md) before adding dependencies or
-deploying. No application implementation is included in Prompt 02.
+deploying. No application implementation is included in the specification baseline.

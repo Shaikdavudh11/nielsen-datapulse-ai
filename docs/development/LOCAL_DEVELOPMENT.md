@@ -1,6 +1,6 @@
 # Local development
 
-Prompt 03 establishes the application foundation from
+The application foundation establishes the scope from
 [the feature specification](../../specs/features/003-application-foundation.md).
 This is an independent portfolio project with no Nielsen system access. Keep Git
 commits local; push only when explicitly requested.
@@ -166,7 +166,7 @@ separate test application or business service is created. Failure traces and
 screenshots go to ignored `apps/frontend/test-results`; inspect them locally and
 do not publish any future traces containing sensitive data.
 
-## PostgreSQL foundation (Prompt 04)
+## PostgreSQL Foundation
 
 Use PostgreSQL 17 for local verification. Set `DATAPULSE_DATABASE_URL` in the shell
 using the `postgresql+psycopg://` scheme, database name, host and runtime credentials.
@@ -216,14 +216,14 @@ features. Runtime roles need SELECT/INSERT on `audit_logs` and SELECT on
 can disable triggers, so this is append-only application storage, not tamper-proof
 forensics. Read `specs/architecture/DOMAIN_MODULES.md` for deferred entity gates.
 
-## Synthetic streaming stack (Prompt 05)
+## Synthetic Streaming Stack
 
 See [the streaming infrastructure guide](STREAMING_INFRASTRUCTURE.md) for the
 Compose-based PostgreSQL/Redpanda/MinIO setup, event generation, same-backend consumer,
 DLQ semantics, API health and persistent-volume lifecycle. The original local
 frontend/backend workflow remains available without these infrastructure services.
 
-## Standalone frontend image (Prompt 07)
+## Standalone Frontend Image
 
 The frontend now builds Next.js standalone output. From the repository root:
 

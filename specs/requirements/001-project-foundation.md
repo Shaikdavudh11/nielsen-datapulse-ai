@@ -1,6 +1,6 @@
 # Project foundation
 
-Status: foundation specification (Prompt 01).
+Status: repository foundation specification.
 
 ## Objective
 

@@ -1,6 +1,6 @@
 # Deterministic ETL and dataset publication
 
-Prompt 06 adds bounded dataset jobs inside telemetry, the existing ingestion and
+The ETL processing feature adds bounded dataset jobs inside telemetry, the existing ingestion and
 processing owner. Kafka ingestion, strict event validation, receipt deduplication
 and the existing per-event artifacts remain compatible. No new business service.
 

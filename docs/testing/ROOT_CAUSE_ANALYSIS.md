@@ -1,4 +1,4 @@
-# Prompt 10 verification evidence
+# Root Cause Analysis Verification Evidence
 
 Verified locally on 2026-12-13 (Asia/Kolkata), with Python 3.13 and an isolated
 PostgreSQL 17 test instance. This is independent portfolio work with synthetic data.
@@ -82,5 +82,5 @@ not applied and the Kubernetes node remained stopped. All code commits are local
 
 Final hygiene checks: all local Markdown links in the eight changed/reference
 documents resolved; `git diff --check` passed; Gitleaks scanned the complete staged
-Prompt 10 diff from `d04673e` and found no leaks. The isolated PostgreSQL test
+root cause analysis diff from `d04673e` and found no leaks. The isolated PostgreSQL test
 instance was stopped after verification. Retained application data was unchanged.
