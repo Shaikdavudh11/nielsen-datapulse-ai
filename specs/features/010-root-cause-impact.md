@@ -115,3 +115,13 @@ five PostgreSQL graph tests passed, including conflict/rollback/mutation guards.
 The regression run passed 217 checks; its one graph test assumed input ordering
 rather than canonical storage ordering and was corrected, then all five graph
 persistence tests passed. Full regression will run again after correlation work.
+
+Correlation checkpoint: typed redacted signals, source-family deduplication,
+explicit temporal/scope exclusion, deterministic rank factors and observed-vs-risk
+impact labels are implemented. Eight focused correlation tests, Ruff and strict
+mypy passed. A direct mechanism uses 25–45 points; strict precedence adds 15,
+independent source-family corroboration adds at most 10, later reachable failures
+add at most 15, intervening health removes up to 50, and a post-failure mechanism
+loses 40. Scores are clamped to 0–100; deployment association is capped at 50.
+Probable requires direct mechanism support, score >= 60, non-late occurrence and
+observed primary failure. Exact factors and citations are retained in each result.

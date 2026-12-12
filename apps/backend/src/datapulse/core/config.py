@@ -9,6 +9,7 @@ from sqlalchemy.engine import make_url
 
 from datapulse.core.investigation_config import InvestigationConfig
 from datapulse.core.reliability_config import ReliabilityPolicy
+from datapulse.core.root_cause_config import RootCausePolicy
 
 
 class Settings(BaseSettings):
@@ -22,6 +23,7 @@ class Settings(BaseSettings):
     docs_enabled: bool | None = None
     investigation: InvestigationConfig = Field(default_factory=InvestigationConfig)
     openai_api_key: SecretStr | None = None
+    root_cause: RootCausePolicy = Field(default_factory=RootCausePolicy)
     reliability: ReliabilityPolicy = Field(default_factory=ReliabilityPolicy)
     metrics_enabled: bool = False
     otlp_logs_endpoint: str | None = None

@@ -1,4 +1,11 @@
 from datapulse.modules.telemetry.contracts import AudienceEvent, ConsumerHealth
+from datapulse.modules.telemetry.correlation import (
+    KINDS,
+    Coverage,
+    Signal,
+    SignalBundle,
+    SignalKind,
+)
 from datapulse.modules.telemetry.investigation import JobEvidence, job_evidence
 from datapulse.modules.telemetry.reliability import ReliabilitySnapshot, RuleResult, evaluate
 from datapulse.modules.telemetry.reliability_source import DatasetReader, collect_snapshot
@@ -15,4 +22,9 @@ __all__ = [
     "DatasetReader",
     "JobEvidence",
     "job_evidence",
+    "KINDS",
+    "Coverage",
+    "Signal",
+    "SignalBundle",
+    "SignalKind",
 ]
