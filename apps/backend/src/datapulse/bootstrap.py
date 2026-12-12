@@ -45,6 +45,8 @@ def bootstrap() -> None:
         cursor.execute("GRANT USAGE ON SCHEMA public TO datapulse_app")
         cursor.execute("GRANT SELECT ON alembic_version TO datapulse_app")
         cursor.execute("GRANT SELECT, INSERT ON audit_logs TO datapulse_app")
+        cursor.execute("GRANT SELECT, INSERT, UPDATE ON incidents TO datapulse_app")
+        cursor.execute("GRANT SELECT, INSERT ON incident_events TO datapulse_app")
         cursor.execute(
             "GRANT SELECT, INSERT, UPDATE ON telemetry_receipts, "
             "telemetry_consumers, telemetry_processing_jobs TO datapulse_app"

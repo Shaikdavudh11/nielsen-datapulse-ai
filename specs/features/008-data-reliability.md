@@ -100,3 +100,11 @@ before reading a published object. The full backend suite passed 139 tests again
 disposable PostgreSQL, including migration round-trip and unavailable/corrupt object
 cases; Ruff and strict mypy passed. An intermediate test schema from the unfinished
 migration needed reconciliation before the successful clean migration run.
+
+Third checkpoint: migration 0006, incident episodes/evaluation events and the local
+operator CLI are implemented. All 163 backend tests passed with disposable
+PostgreSQL. This includes eight persisted classifications, duplicate/stale replay,
+concurrent correlation, unknown/disabled behavior, recovery/reopening, rollback,
+append-only enforcement and CLI collection/list/history. A test module naming
+collision was corrected before the successful run. See the
+[operator guide](../../docs/development/DATA_RELIABILITY.md) for migration and use.
