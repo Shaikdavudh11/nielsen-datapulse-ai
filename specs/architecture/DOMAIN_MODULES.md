@@ -96,3 +96,11 @@ workflow composes these public contracts with fixed read-only evidence adapters;
 no foreign ORM access or new business service is added. The existing finalized
 investigation report saves the exact DAG and evidence. General catalog entity CRUD
 remains deferred. See the [root cause and downstream impact feature](../features/010-root-cause-impact.md).
+
+The safe remediation feature introduces remediation-owned action policies, proposals,
+human approvals, execution history and recovery verification. Disruptive actions
+remain approval-gated and are executed only through bounded adapter ports; the AI
+cannot restart, scale, retry or reprocess directly. Post-action recovery requires
+health evidence across pipeline health, lag, freshness, processing success, data
+completeness and downstream health, so API success alone is not recovery. See the
+[safe remediation feature](../features/011-safe-remediation.md).

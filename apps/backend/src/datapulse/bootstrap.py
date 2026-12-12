@@ -48,6 +48,11 @@ def bootstrap() -> None:
         cursor.execute("GRANT SELECT, INSERT, UPDATE ON incidents TO datapulse_app")
         cursor.execute("GRANT SELECT, INSERT ON incident_events TO datapulse_app")
         cursor.execute("GRANT SELECT, INSERT, UPDATE ON investigations TO datapulse_app")
+        cursor.execute("GRANT SELECT, INSERT, UPDATE ON remediation_actions TO datapulse_app")
+        cursor.execute("GRANT SELECT, INSERT ON remediation_action_events TO datapulse_app")
+        cursor.execute(
+            "GRANT USAGE ON SEQUENCE remediation_action_events_id_seq TO datapulse_app"
+        )
         cursor.execute("GRANT SELECT, INSERT ON catalog_graph_versions TO datapulse_app")
         cursor.execute(
             "GRANT SELECT, INSERT, UPDATE ON telemetry_receipts, "
