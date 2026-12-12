@@ -10,6 +10,85 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/" }));
 vi.mock("@/components/health-panel", () => ({
   HealthPanel: () => <div>Connection panel</div>,
 }));
+vi.mock("@/hooks/use-platform-overview", () => ({
+  usePlatformOverview: () => ({
+    refresh: vi.fn(),
+    state: {
+      status: "ready",
+      requestId: "48c30320-4fee-42c1-8ea2-dc189f84fa9e",
+      overview: {
+        generated_at: new Date().toISOString(),
+        source: "demo",
+        disclosure:
+          "Demo evidence only; not connected to private infrastructure.",
+        capabilities: [
+          {
+            key: "pipeline.health",
+            label: "Pipeline health",
+            status: "implemented",
+            detail: "Reliability rules are implemented.",
+          },
+        ],
+        pipeline: {
+          group: "platform-demo",
+          observed_at: new Date().toISOString(),
+          status: "degraded",
+          consumer_running: true,
+          consumer_lag: 1260,
+          freshness_seconds: 420,
+          completeness: 0.91,
+          stored_in_window: 42,
+          rule_results: [{ rule: "consumer_lag", status: "breached" }],
+        },
+        incidents: {
+          open_count: 1,
+          critical_count: 1,
+          warning_count: 0,
+          rules: ["consumer_lag"],
+          downstream_components: ["etl"],
+          analysis: {
+            assessment: "partial",
+            ranked_causes: [
+              { mechanism: "consumer_lag", score: 75, probable: true },
+            ],
+          },
+        },
+        remediation: [
+          {
+            name: "Approved retry with verified recovery",
+            state: "verified",
+            action: "retry_processing_job",
+            target: "job",
+            requires_approval: true,
+            disruptive: true,
+            api_response_ok: true,
+            recovery_verified: true,
+            checks: [],
+            guardrail: "Verified through recovery checks.",
+          },
+        ],
+        reports: {
+          generated_at: new Date().toISOString(),
+          report_count: 4,
+          report_titles: ["Pipeline Health Report"],
+          simulated_finops: true,
+          cost_summary: "Simulated estimate only; not an actual AWS bill.",
+        },
+        failure_evaluation: {
+          generated_at: new Date().toISOString(),
+          scenario_count: 15,
+          detected_count: 15,
+          diagnosis_accuracy_rate: 0.8,
+          downstream_impact_accuracy_rate: 0.9,
+          remediation_success_count: 1,
+          recovery_verified_count: 1,
+          false_positives_total: 0,
+          scenarios: ["Kafka consumer stops"],
+        },
+      },
+    },
+  }),
+}));
 
 describe("application shell", () => {
   it("marks the active route and offers a skip link", () => {
@@ -46,17 +125,18 @@ describe("application shell", () => {
     ).toHaveFocus();
   });
 
-  it("shows truthful empty states without fabricated metrics", () => {
+  it("shows implemented backend capabilities in the overview", () => {
     render(<OverviewPage />);
     expect(
-      screen.getByRole("heading", { name: "Operations overview" }),
+      screen.getByRole("heading", { name: "DataOps control plane" }),
     ).toBeInTheDocument();
+    expect(screen.getAllByText("Pipeline health")[0]).toBeInTheDocument();
     expect(
-      screen.getByText(
-        "No pipeline data is connected. Empty states are shown without sample metrics.",
-      ),
+      screen.getByText("Root cause and downstream impact"),
     ).toBeInTheDocument();
-    expect(screen.getByText("Not connected")).toBeInTheDocument();
+    expect(screen.getByText("Controlled remediation")).toBeInTheDocument();
+    expect(screen.getByText("Failure evaluation")).toBeInTheDocument();
+    expect(screen.getByText(/not an actual AWS bill/i)).toBeInTheDocument();
   });
 
   it("provides an announced loading state", () => {

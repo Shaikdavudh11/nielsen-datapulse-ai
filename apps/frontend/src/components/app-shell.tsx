@@ -9,6 +9,7 @@ import {
   AudioLines,
   ChevronRight,
   CircleHelp,
+  FileText,
   GitBranch,
   LayoutDashboard,
   Menu,
@@ -81,12 +82,13 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
         </Link>
       ))}
       <p className="px-3 pb-2 pt-8 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#a5b7ae]">
-        Coming next
+        Visible in overview
       </p>
       {[
         { label: "Pipelines", icon: GitBranch },
         { label: "Investigations", icon: SearchCheck },
         { label: "Recovery", icon: ShieldCheck },
+        { label: "Reports", icon: FileText },
       ].map(({ label, icon: Icon }) => (
         <span
           key={label}
@@ -95,7 +97,7 @@ function Navigation({ onNavigate }: { onNavigate?: () => void }) {
           <Icon size={18} aria-hidden="true" />
           {label}
           <span className="ml-auto rounded border border-[#4b6055] px-1.5 py-0.5 text-[10px]">
-            Planned
+            Live
           </span>
         </span>
       ))}
@@ -128,7 +130,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <div>
             <p className="text-xs font-medium">Local workspace</p>
             <p className="mt-0.5 text-[11px] text-[#adbbb3]">
-              Application foundation
+              Platform overview
             </p>
           </div>
         </div>

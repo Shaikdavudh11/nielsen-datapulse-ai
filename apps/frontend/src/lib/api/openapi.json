@@ -1,6 +1,48 @@
 {
   "components": {
     "schemas": {
+      "CapabilitySummary": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "maxLength": 280,
+            "minLength": 1,
+            "title": "Detail",
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[a-z0-9_.:-]+$",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "implemented",
+              "guarded",
+              "simulated",
+              "observed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "status",
+          "detail"
+        ],
+        "title": "CapabilitySummary",
+        "type": "object"
+      },
       "ConsumerHealth": {
         "properties": {
           "assigned_partitions": {
@@ -67,6 +109,117 @@
         "title": "ConsumerHealth",
         "type": "object"
       },
+      "Coverage": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "metric",
+              "log",
+              "kubernetes_event",
+              "kafka_status",
+              "etl_history",
+              "deployment"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "collected",
+              "not_configured",
+              "not_available",
+              "no_job",
+              "truncated",
+              "partial_history"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "available",
+              "partial",
+              "unavailable",
+              "disabled"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "status",
+          "reason"
+        ],
+        "title": "Coverage",
+        "type": "object"
+      },
+      "DependencyGraph": {
+        "additionalProperties": false,
+        "properties": {
+          "complete": {
+            "default": true,
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/Edge"
+            },
+            "maxItems": 256,
+            "title": "Edges",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/Node"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "title": "Nodes",
+            "type": "array"
+          },
+          "pipeline": {
+            "const": "synthetic-audience-v1",
+            "default": "synthetic-audience-v1",
+            "title": "Pipeline",
+            "type": "string"
+          },
+          "version": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "nodes",
+          "edges"
+        ],
+        "title": "DependencyGraph",
+        "type": "object"
+      },
+      "Edge": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "target"
+        ],
+        "title": "Edge",
+        "type": "object"
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -125,6 +278,243 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EvaluationReport": {
+        "additionalProperties": false,
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "measurement_basis": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Measurement Basis",
+            "type": "string"
+          },
+          "scenarios": {
+            "items": {
+              "$ref": "#/components/schemas/FailureScenarioResult"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Scenarios",
+            "type": "array"
+          },
+          "simulated": {
+            "const": true,
+            "default": true,
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "source": {
+            "const": "simulation",
+            "default": "simulation",
+            "title": "Source",
+            "type": "string"
+          },
+          "summary": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                }
+              ]
+            },
+            "title": "Summary",
+            "type": "object"
+          }
+        },
+        "required": [
+          "generated_at",
+          "measurement_basis",
+          "scenarios",
+          "summary"
+        ],
+        "title": "EvaluationReport",
+        "type": "object"
+      },
+      "EvidenceFact": {
+        "additionalProperties": false,
+        "properties": {
+          "classification": {
+            "const": "observed_record",
+            "default": "observed_record",
+            "title": "Classification",
+            "type": "string"
+          },
+          "evidence_id": {
+            "title": "Evidence Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidence_id",
+          "text"
+        ],
+        "title": "EvidenceFact",
+        "type": "object"
+      },
+      "FailureEvaluationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "detected_count": {
+            "title": "Detected Count",
+            "type": "integer"
+          },
+          "diagnosis_accuracy_rate": {
+            "title": "Diagnosis Accuracy Rate",
+            "type": "number"
+          },
+          "downstream_impact_accuracy_rate": {
+            "title": "Downstream Impact Accuracy Rate",
+            "type": "number"
+          },
+          "false_positives_total": {
+            "title": "False Positives Total",
+            "type": "integer"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "recovery_verified_count": {
+            "title": "Recovery Verified Count",
+            "type": "integer"
+          },
+          "remediation_success_count": {
+            "title": "Remediation Success Count",
+            "type": "integer"
+          },
+          "scenario_count": {
+            "title": "Scenario Count",
+            "type": "integer"
+          },
+          "scenarios": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Scenarios",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "scenario_count",
+          "detected_count",
+          "diagnosis_accuracy_rate",
+          "downstream_impact_accuracy_rate",
+          "remediation_success_count",
+          "recovery_verified_count",
+          "false_positives_total",
+          "scenarios"
+        ],
+        "title": "FailureEvaluationSummary",
+        "type": "object"
+      },
+      "FailureScenarioResult": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "$ref": "#/components/schemas/RootCauseAnalysis"
+          },
+          "detected_at": {
+            "format": "date-time",
+            "title": "Detected At",
+            "type": "string"
+          },
+          "expectation": {
+            "$ref": "#/components/schemas/ScenarioExpectation"
+          },
+          "injected_at": {
+            "format": "date-time",
+            "title": "Injected At",
+            "type": "string"
+          },
+          "investigated_at": {
+            "format": "date-time",
+            "title": "Investigated At",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Limitations",
+            "type": "array"
+          },
+          "measurement": {
+            "$ref": "#/components/schemas/ScenarioMeasurement"
+          },
+          "name": {
+            "enum": [
+              "kafka_consumer_stops",
+              "consumer_lag_increases",
+              "producer_stops",
+              "etl_processing_fails",
+              "schema_changes",
+              "duplicate_records_appear",
+              "dataset_becomes_incomplete",
+              "kubernetes_pod_crashes",
+              "cpu_or_memory_exhaustion",
+              "storage_becomes_unavailable",
+              "database_connection_fails",
+              "downstream_service_unavailable",
+              "resource_consumption_increases",
+              "remediation_fails",
+              "pipeline_recovers_successfully"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "rule_results": {
+            "items": {
+              "$ref": "#/components/schemas/RuleResult"
+            },
+            "title": "Rule Results",
+            "type": "array"
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/ReliabilitySnapshot"
+          },
+          "source": {
+            "const": "simulation",
+            "default": "simulation",
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "injected_at",
+          "detected_at",
+          "investigated_at",
+          "snapshot",
+          "rule_results",
+          "analysis",
+          "expectation",
+          "measurement",
+          "limitations"
+        ],
+        "title": "FailureScenarioResult",
         "type": "object"
       },
       "HealthCheck": {
@@ -199,6 +589,303 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "ImpactNode": {
+        "additionalProperties": false,
+        "properties": {
+          "component": {
+            "title": "Component",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "paths": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Paths",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "observed_failure",
+              "observed_recovery",
+              "observed_healthy",
+              "potential_impact"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "component",
+          "state",
+          "paths",
+          "evidence_ids"
+        ],
+        "title": "ImpactNode",
+        "type": "object"
+      },
+      "ImpactReport": {
+        "additionalProperties": false,
+        "properties": {
+          "affected": {
+            "items": {
+              "$ref": "#/components/schemas/ImpactNode"
+            },
+            "title": "Affected",
+            "type": "array"
+          },
+          "complete_graph": {
+            "title": "Complete Graph",
+            "type": "boolean"
+          },
+          "graph_digest": {
+            "title": "Graph Digest",
+            "type": "string"
+          },
+          "graph_version": {
+            "title": "Graph Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "graph_version",
+          "graph_digest",
+          "complete_graph",
+          "affected"
+        ],
+        "title": "ImpactReport",
+        "type": "object"
+      },
+      "IncidentSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "$ref": "#/components/schemas/RootCauseAnalysis"
+          },
+          "critical_count": {
+            "title": "Critical Count",
+            "type": "integer"
+          },
+          "downstream_components": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Downstream Components",
+            "type": "array"
+          },
+          "open_count": {
+            "title": "Open Count",
+            "type": "integer"
+          },
+          "rules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "warning_count": {
+            "title": "Warning Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "open_count",
+          "critical_count",
+          "warning_count",
+          "rules",
+          "downstream_components",
+          "analysis"
+        ],
+        "title": "IncidentSummary",
+        "type": "object"
+      },
+      "Node": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "pattern": "^[a-z][a-z0-9-]{0,63}$",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "source",
+              "kafka",
+              "consumer",
+              "etl",
+              "dataset",
+              "downstream"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind"
+        ],
+        "title": "Node",
+        "type": "object"
+      },
+      "PipelineSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "completeness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completeness"
+          },
+          "consumer_lag": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumer Lag"
+          },
+          "consumer_running": {
+            "title": "Consumer Running",
+            "type": "boolean"
+          },
+          "freshness_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Freshness Seconds"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "rule_results": {
+            "items": {
+              "$ref": "#/components/schemas/RuleResult"
+            },
+            "title": "Rule Results",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "healthy",
+              "degraded",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "stored_in_window": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stored In Window"
+          }
+        },
+        "required": [
+          "group",
+          "observed_at",
+          "status",
+          "consumer_running",
+          "consumer_lag",
+          "freshness_seconds",
+          "completeness",
+          "stored_in_window",
+          "rule_results"
+        ],
+        "title": "PipelineSummary",
+        "type": "object"
+      },
+      "PlatformOverviewResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "capabilities": {
+            "items": {
+              "$ref": "#/components/schemas/CapabilitySummary"
+            },
+            "title": "Capabilities",
+            "type": "array"
+          },
+          "disclosure": {
+            "title": "Disclosure",
+            "type": "string"
+          },
+          "failure_evaluation": {
+            "$ref": "#/components/schemas/FailureEvaluationSummary"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incidents": {
+            "$ref": "#/components/schemas/IncidentSummary"
+          },
+          "pipeline": {
+            "$ref": "#/components/schemas/PipelineSummary"
+          },
+          "remediation": {
+            "items": {
+              "$ref": "#/components/schemas/RemediationScenario"
+            },
+            "title": "Remediation",
+            "type": "array"
+          },
+          "reports": {
+            "$ref": "#/components/schemas/ReportSummary"
+          },
+          "source": {
+            "const": "demo",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "source",
+          "disclosure",
+          "capabilities",
+          "pipeline",
+          "incidents",
+          "remediation",
+          "reports",
+          "failure_evaluation"
+        ],
+        "title": "PlatformOverviewResponse",
+        "type": "object"
+      },
       "ProbeResponse": {
         "properties": {
           "status": {
@@ -209,6 +896,1167 @@
           }
         },
         "title": "ProbeResponse",
+        "type": "object"
+      },
+      "RankedCause": {
+        "additionalProperties": false,
+        "properties": {
+          "classification": {
+            "const": "hypothesis",
+            "default": "hypothesis",
+            "title": "Classification",
+            "type": "string"
+          },
+          "component": {
+            "title": "Component",
+            "type": "string"
+          },
+          "contradicting_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Contradicting Ids",
+            "type": "array"
+          },
+          "explanation": {
+            "title": "Explanation",
+            "type": "string"
+          },
+          "factors": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Factors",
+            "type": "object"
+          },
+          "mechanism": {
+            "title": "Mechanism",
+            "type": "string"
+          },
+          "probable": {
+            "title": "Probable",
+            "type": "boolean"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "supporting_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Supporting Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "component",
+          "mechanism",
+          "score",
+          "probable",
+          "supporting_ids",
+          "contradicting_ids",
+          "factors",
+          "explanation"
+        ],
+        "title": "RankedCause",
+        "type": "object"
+      },
+      "RecoveryCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "evidence": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Evidence",
+            "type": "string"
+          },
+          "name": {
+            "enum": [
+              "pipeline_health",
+              "consumer_lag",
+              "data_freshness",
+              "processing_success",
+              "data_completeness",
+              "downstream_health"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "healthy",
+              "unhealthy",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "observed_at",
+          "evidence"
+        ],
+        "title": "RecoveryCheck",
+        "type": "object"
+      },
+      "ReliabilitySnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "completeness": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completeness"
+          },
+          "consumer_running": {
+            "default": false,
+            "title": "Consumer Running",
+            "type": "boolean"
+          },
+          "coverage_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage Start"
+          },
+          "duplicates": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duplicates"
+          },
+          "failed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failed"
+          },
+          "group": {
+            "pattern": "^[a-z0-9-]{1,80}$",
+            "title": "Group",
+            "type": "string"
+          },
+          "heartbeat_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heartbeat At"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "lag": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lag"
+          },
+          "last_processed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Processed At"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "schema_drift": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Schema Drift"
+          },
+          "stored_in_window": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stored In Window"
+          }
+        },
+        "required": [
+          "observed_at",
+          "group"
+        ],
+        "title": "ReliabilitySnapshot",
+        "type": "object"
+      },
+      "RemediationScenario": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "api_response_ok": {
+            "title": "Api Response Ok",
+            "type": "boolean"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/RecoveryCheck"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "disruptive": {
+            "title": "Disruptive",
+            "type": "boolean"
+          },
+          "guardrail": {
+            "title": "Guardrail",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "recovery_verified": {
+            "title": "Recovery Verified",
+            "type": "boolean"
+          },
+          "requires_approval": {
+            "title": "Requires Approval",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "blocked",
+              "verified",
+              "verification_failed",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "state",
+          "action",
+          "target",
+          "requires_approval",
+          "disruptive",
+          "api_response_ok",
+          "recovery_verified",
+          "checks",
+          "guardrail"
+        ],
+        "title": "RemediationScenario",
+        "type": "object"
+      },
+      "ReportBundle": {
+        "additionalProperties": false,
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Limitations",
+            "type": "array"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportDocument"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "reports"
+        ],
+        "title": "ReportBundle",
+        "type": "object"
+      },
+      "ReportDocument": {
+        "additionalProperties": false,
+        "properties": {
+          "exportable_formats": {
+            "default": [
+              "json",
+              "markdown"
+            ],
+            "items": {
+              "enum": [
+                "json",
+                "markdown"
+              ],
+              "type": "string"
+            },
+            "title": "Exportable Formats",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "pipeline_health",
+              "data_freshness",
+              "data_quality",
+              "incident_timeline",
+              "root_cause",
+              "remediation",
+              "recovery_verification",
+              "cost_optimization"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "report_id": {
+            "format": "uuid",
+            "title": "Report Id",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/ReportSection"
+            },
+            "maxItems": 16,
+            "title": "Sections",
+            "type": "array"
+          },
+          "simulated": {
+            "title": "Simulated",
+            "type": "boolean"
+          },
+          "source": {
+            "enum": [
+              "observed",
+              "simulation",
+              "mixed"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "summary": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "window": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeWindow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "report_id",
+          "kind",
+          "title",
+          "generated_at",
+          "source",
+          "simulated",
+          "summary",
+          "sections"
+        ],
+        "title": "ReportDocument",
+        "type": "object"
+      },
+      "ReportSection": {
+        "additionalProperties": false,
+        "properties": {
+          "findings": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Findings",
+            "type": "array"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Limitations",
+            "type": "array"
+          },
+          "metrics": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Metrics",
+            "type": "object"
+          },
+          "title": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ReportSection",
+        "type": "object"
+      },
+      "ReportSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "cost_summary": {
+            "title": "Cost Summary",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "report_count": {
+            "title": "Report Count",
+            "type": "integer"
+          },
+          "report_titles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Report Titles",
+            "type": "array"
+          },
+          "simulated_finops": {
+            "title": "Simulated Finops",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "generated_at",
+          "report_count",
+          "report_titles",
+          "simulated_finops",
+          "cost_summary"
+        ],
+        "title": "ReportSummary",
+        "type": "object"
+      },
+      "RootCauseAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "anchor": {
+            "format": "date-time",
+            "title": "Anchor",
+            "type": "string"
+          },
+          "as_of": {
+            "format": "date-time",
+            "title": "As Of",
+            "type": "string"
+          },
+          "assessment": {
+            "enum": [
+              "probable",
+              "undetermined"
+            ],
+            "title": "Assessment",
+            "type": "string"
+          },
+          "confirmed_evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceFact"
+            },
+            "title": "Confirmed Evidence",
+            "type": "array"
+          },
+          "evidence": {
+            "$ref": "#/components/schemas/SignalBundle"
+          },
+          "excluded": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Excluded",
+            "type": "object"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/DependencyGraph"
+          },
+          "graph_digest": {
+            "title": "Graph Digest",
+            "type": "string"
+          },
+          "impact": {
+            "$ref": "#/components/schemas/ImpactReport"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "origin": {
+            "enum": [
+              "observed",
+              "simulation"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/RootCausePolicy"
+          },
+          "primary_component": {
+            "title": "Primary Component",
+            "type": "string"
+          },
+          "ranked_causes": {
+            "items": {
+              "$ref": "#/components/schemas/RankedCause"
+            },
+            "title": "Ranked Causes",
+            "type": "array"
+          },
+          "related_failures": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Related Failures",
+            "type": "array"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          },
+          "window_end": {
+            "format": "date-time",
+            "title": "Window End",
+            "type": "string"
+          },
+          "window_start": {
+            "format": "date-time",
+            "title": "Window Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assessment",
+          "origin",
+          "primary_component",
+          "anchor",
+          "as_of",
+          "window_start",
+          "window_end",
+          "graph",
+          "graph_digest",
+          "policy",
+          "evidence",
+          "confirmed_evidence",
+          "related_failures",
+          "impact",
+          "ranked_causes",
+          "excluded",
+          "limitations"
+        ],
+        "title": "RootCauseAnalysis",
+        "type": "object"
+      },
+      "RootCausePolicy": {
+        "additionalProperties": false,
+        "properties": {
+          "after_seconds": {
+            "default": 120,
+            "maximum": 600.0,
+            "minimum": 0.0,
+            "title": "After Seconds",
+            "type": "integer"
+          },
+          "before_seconds": {
+            "default": 300,
+            "maximum": 3600.0,
+            "minimum": 10.0,
+            "title": "Before Seconds",
+            "type": "integer"
+          },
+          "cpu_cores_threshold": {
+            "default": 0.8,
+            "exclusiveMinimum": 0.0,
+            "maximum": 64.0,
+            "title": "Cpu Cores Threshold",
+            "type": "number"
+          },
+          "kubernetes_enabled": {
+            "default": false,
+            "title": "Kubernetes Enabled",
+            "type": "boolean"
+          },
+          "memory_ratio_threshold": {
+            "default": 0.9,
+            "exclusiveMinimum": 0.0,
+            "maximum": 1.0,
+            "title": "Memory Ratio Threshold",
+            "type": "number"
+          },
+          "observability_enabled": {
+            "default": false,
+            "title": "Observability Enabled",
+            "type": "boolean"
+          }
+        },
+        "title": "RootCausePolicy",
+        "type": "object"
+      },
+      "RuleResult": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "enum": [
+              "measured",
+              "evidence_unavailable",
+              "policy_disabled"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "rule": {
+            "enum": [
+              "consumer_lag",
+              "pipeline_freshness",
+              "etl_failure",
+              "schema_drift",
+              "duplicate_records",
+              "missing_records",
+              "processing_throughput",
+              "dataset_completeness"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "warning",
+              "critical"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "healthy",
+              "breached",
+              "unknown",
+              "disabled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "threshold": {
+            "title": "Threshold",
+            "type": "number"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "rule",
+          "status",
+          "severity",
+          "value",
+          "threshold",
+          "reason"
+        ],
+        "title": "RuleResult",
+        "type": "object"
+      },
+      "ScenarioExpectation": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_impacts": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Expected Impacts",
+            "type": "object"
+          },
+          "expected_mechanism": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Mechanism"
+          },
+          "expected_recovery_verified": {
+            "title": "Expected Recovery Verified",
+            "type": "boolean"
+          },
+          "expected_remediation_success": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Remediation Success"
+          },
+          "expected_rules": {
+            "default": [],
+            "items": {
+              "enum": [
+                "consumer_lag",
+                "pipeline_freshness",
+                "etl_failure",
+                "schema_drift",
+                "duplicate_records",
+                "missing_records",
+                "processing_throughput",
+                "dataset_completeness"
+              ],
+              "type": "string"
+            },
+            "title": "Expected Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "expected_recovery_verified"
+        ],
+        "title": "ScenarioExpectation",
+        "type": "object"
+      },
+      "ScenarioMeasurement": {
+        "additionalProperties": false,
+        "properties": {
+          "detected_rules": {
+            "items": {
+              "enum": [
+                "consumer_lag",
+                "pipeline_freshness",
+                "etl_failure",
+                "schema_drift",
+                "duplicate_records",
+                "missing_records",
+                "processing_throughput",
+                "dataset_completeness"
+              ],
+              "type": "string"
+            },
+            "title": "Detected Rules",
+            "type": "array"
+          },
+          "detection_time_seconds": {
+            "minimum": 0.0,
+            "title": "Detection Time Seconds",
+            "type": "number"
+          },
+          "diagnosis_accuracy": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Diagnosis Accuracy",
+            "type": "number"
+          },
+          "downstream_impact_accuracy": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Downstream Impact Accuracy",
+            "type": "number"
+          },
+          "false_positives": {
+            "minimum": 0.0,
+            "title": "False Positives",
+            "type": "integer"
+          },
+          "investigation_time_seconds": {
+            "minimum": 0.0,
+            "title": "Investigation Time Seconds",
+            "type": "number"
+          },
+          "leading_mechanism": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Leading Mechanism"
+          },
+          "recovery_verified": {
+            "title": "Recovery Verified",
+            "type": "boolean"
+          },
+          "remediation_success": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remediation Success"
+          }
+        },
+        "required": [
+          "detection_time_seconds",
+          "investigation_time_seconds",
+          "diagnosis_accuracy",
+          "downstream_impact_accuracy",
+          "remediation_success",
+          "recovery_verified",
+          "false_positives",
+          "detected_rules"
+        ],
+        "title": "ScenarioMeasurement",
+        "type": "object"
+      },
+      "Signal": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "cpu_high",
+              "memory_high",
+              "lag_high",
+              "consumer_unavailable",
+              "broker_probe_failed",
+              "etl_failed",
+              "input_missing",
+              "schema_rejected",
+              "duplicate_records",
+              "dataset_incomplete",
+              "source_failed",
+              "consumer_failed",
+              "oom_killed",
+              "crash_loop",
+              "image_pull_failed",
+              "failed_scheduling",
+              "deployment_changed",
+              "component_healthy",
+              "throughput_low",
+              "pipeline_stale",
+              "invalid_artifact",
+              "digest_mismatch",
+              "storage_unavailable",
+              "database_connection_failed",
+              "downstream_unavailable",
+              "remediation_failed"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "collected_at": {
+            "format": "date-time",
+            "title": "Collected At",
+            "type": "string"
+          },
+          "component": {
+            "pattern": "^[a-z][a-z0-9-]{0,63}$",
+            "title": "Component",
+            "type": "string"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9-]{1,80}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "id": {
+            "default": "",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "kind": {
+            "enum": [
+              "metric",
+              "log",
+              "kubernetes_event",
+              "kafka_status",
+              "etl_history",
+              "deployment"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "observed_at": {
+            "format": "date-time",
+            "title": "Observed At",
+            "type": "string"
+          },
+          "origin": {
+            "default": "observed",
+            "enum": [
+              "observed",
+              "simulation"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "reference": {
+            "pattern": "^[a-z0-9:_-]{1,128}$",
+            "title": "Reference",
+            "type": "string"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "unit": {
+            "default": "none",
+            "enum": [
+              "records",
+              "records_per_second",
+              "seconds",
+              "ratio",
+              "cores",
+              "count",
+              "none"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "kind",
+          "component",
+          "code",
+          "observed_at",
+          "collected_at",
+          "reference"
+        ],
+        "title": "Signal",
+        "type": "object"
+      },
+      "SignalBundle": {
+        "additionalProperties": false,
+        "properties": {
+          "coverage": {
+            "items": {
+              "$ref": "#/components/schemas/Coverage"
+            },
+            "maxItems": 6,
+            "title": "Coverage",
+            "type": "array"
+          },
+          "origin": {
+            "default": "observed",
+            "enum": [
+              "observed",
+              "simulation"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "signals": {
+            "items": {
+              "$ref": "#/components/schemas/Signal"
+            },
+            "maxItems": 120,
+            "title": "Signals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "signals",
+          "coverage"
+        ],
+        "title": "SignalBundle",
+        "type": "object"
+      },
+      "TimeWindow": {
+        "additionalProperties": false,
+        "properties": {
+          "end": {
+            "format": "date-time",
+            "title": "End",
+            "type": "string"
+          },
+          "start": {
+            "format": "date-time",
+            "title": "Start",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start",
+          "end"
+        ],
+        "title": "TimeWindow",
         "type": "object"
       }
     }
@@ -222,7 +2070,7 @@
   "paths": {
     "/api/v1/health": {
       "get": {
-        "description": "Application readiness only; database and pipeline health are not yet implemented.",
+        "description": "Application readiness only; platform evidence is exposed by platform endpoints.",
         "operationId": "get_health",
         "parameters": [
           {
@@ -288,6 +2136,159 @@
         "summary": "Get Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/platform/failure-evaluation": {
+      "get": {
+        "operationId": "get_failure_evaluation",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Get Failure Evaluation",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/overview": {
+      "get": {
+        "operationId": "get_platform_overview",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOverviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Get Platform Overview",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/reports": {
+      "get": {
+        "operationId": "get_platform_reports",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportBundle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Get Platform Reports",
+        "tags": [
+          "platform"
         ]
       }
     },

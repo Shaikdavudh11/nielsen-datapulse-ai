@@ -5,10 +5,12 @@ from fastapi import APIRouter, Header, Query, Response
 from pydantic import BaseModel, ConfigDict
 
 from datapulse.api.dependencies import HealthDependency
+from datapulse.api.v1.platform import router as platform_router
 from datapulse.core.errors import ERROR_RESPONSES
 from datapulse.modules.health.contracts import HealthResponse
 
 router = APIRouter(prefix="/api/v1", responses=ERROR_RESPONSES)
+router.include_router(platform_router)
 
 
 class HealthQuery(BaseModel):
@@ -22,6 +24,6 @@ async def get_health(
     query: Annotated[HealthQuery, Query()],
     request_id: Annotated[UUID | None, Header(alias="X-Request-ID")] = None,
 ) -> HealthResponse:
-    """Application readiness only; database and pipeline health are not yet implemented."""
+    """Application readiness only; platform evidence is exposed by platform endpoints."""
     response.headers["Cache-Control"] = "no-store"
     return health.snapshot()

@@ -2,7 +2,13 @@ import { getApiBaseUrl } from "./config";
 import type { components } from "./schema";
 
 export type HealthResponse = components["schemas"]["HealthResponse"];
+export type PlatformOverviewResponse =
+  components["schemas"]["PlatformOverviewResponse"];
 export type HealthResult = { health: HealthResponse; requestId: string };
+export type PlatformOverviewResult = {
+  overview: PlatformOverviewResponse;
+  requestId: string;
+};
 export type ApiErrorCode =
   | "network_error"
   | "timeout"
@@ -52,6 +58,37 @@ function isHealthResponse(value: unknown): value is HealthResponse {
         check.name === "application" &&
         check.status === "ok",
     )
+  );
+}
+
+function isPlatformOverviewResponse(
+  value: unknown,
+): value is PlatformOverviewResponse {
+  if (!isRecord(value)) return false;
+  const pipeline = value.pipeline;
+  const incidents = value.incidents;
+  const reports = value.reports;
+  const failureEvaluation = value.failure_evaluation;
+  return (
+    value.source === "demo" &&
+    typeof value.generated_at === "string" &&
+    typeof value.disclosure === "string" &&
+    Array.isArray(value.capabilities) &&
+    value.capabilities.length >= 1 &&
+    isRecord(pipeline) &&
+    typeof pipeline.group === "string" &&
+    ["healthy", "degraded", "unknown"].includes(String(pipeline.status)) &&
+    Array.isArray(pipeline.rule_results) &&
+    isRecord(incidents) &&
+    typeof incidents.open_count === "number" &&
+    Array.isArray(incidents.rules) &&
+    Array.isArray(value.remediation) &&
+    isRecord(reports) &&
+    typeof reports.report_count === "number" &&
+    typeof reports.cost_summary === "string" &&
+    isRecord(failureEvaluation) &&
+    typeof failureEvaluation.scenario_count === "number" &&
+    Array.isArray(failureEvaluation.scenarios)
   );
 }
 
@@ -146,6 +183,86 @@ export async function fetchHealth({
     throw new ApiError(
       "network_error",
       "We couldn’t reach the application. Check that it is running, then try again.",
+      requestId,
+    );
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
+export async function fetchPlatformOverview({
+  signal,
+  timeoutMs = 5000,
+}: {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+} = {}): Promise<PlatformOverviewResult> {
+  const requestId = crypto.randomUUID();
+  const controller = new AbortController();
+  let timedOut = false;
+  const cancel = () => controller.abort();
+  if (signal?.aborted)
+    throw new ApiError("cancelled", "The request was cancelled.", requestId);
+  signal?.addEventListener("abort", cancel, { once: true });
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  try {
+    const response = await fetch(
+      `${getApiBaseUrl()}/api/v1/platform/overview`,
+      {
+        signal: controller.signal,
+        cache: "no-store",
+        mode: "cors",
+        credentials: "omit",
+        headers: { Accept: "application/json", "X-Request-ID": requestId },
+      },
+    );
+    const returnedId = response.headers.get("X-Request-ID");
+    const correlation =
+      returnedId && uuidPattern.test(returnedId) ? returnedId : requestId;
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      throw new ApiError(
+        "invalid_response",
+        "The platform overview returned an unreadable response.",
+        correlation,
+        response.status,
+      );
+    }
+    const data: unknown = await response.json();
+    if (!response.ok) {
+      throw new ApiError(
+        "http_error",
+        "The platform overview could not be loaded.",
+        correlation,
+        response.status,
+      );
+    }
+    if (!isPlatformOverviewResponse(data)) {
+      throw new ApiError(
+        "invalid_response",
+        "The platform overview did not match the expected format.",
+        correlation,
+        response.status,
+      );
+    }
+    return { overview: data, requestId: correlation };
+  } catch (error) {
+    if (timedOut)
+      throw new ApiError(
+        "timeout",
+        "The platform overview took too long to respond.",
+        requestId,
+      );
+    if (signal?.aborted)
+      throw new ApiError("cancelled", "The request was cancelled.", requestId);
+    if (error instanceof ApiError) throw error;
+    throw new ApiError(
+      "network_error",
+      "We couldn’t reach the platform overview. Check that the API is running, then try again.",
       requestId,
     );
   } finally {

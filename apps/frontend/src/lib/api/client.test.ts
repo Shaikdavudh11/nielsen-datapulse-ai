@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, fetchHealth } from "./client";
+import { ApiError, fetchHealth, fetchPlatformOverview } from "./client";
 import { parseApiBaseUrl } from "./config";
 
 const requestId = "48c30320-4fee-42c1-8ea2-dc189f84fa9e";
@@ -160,5 +160,82 @@ describe("health API client", () => {
       fetchHealth({ signal: controller.signal }),
     ).rejects.toMatchObject({ code: "cancelled" });
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+const platformOverview = () => ({
+  generated_at: new Date().toISOString(),
+  source: "demo",
+  disclosure: "Demo evidence only.",
+  capabilities: [
+    {
+      key: "pipeline.health",
+      label: "Pipeline health",
+      status: "implemented",
+      detail: "Rules evaluate evidence.",
+    },
+  ],
+  pipeline: {
+    group: "platform-demo",
+    observed_at: new Date().toISOString(),
+    status: "degraded",
+    consumer_running: true,
+    consumer_lag: 1260,
+    freshness_seconds: 420,
+    completeness: 0.91,
+    stored_in_window: 42,
+    rule_results: [{ rule: "consumer_lag", status: "breached" }],
+  },
+  incidents: {
+    open_count: 1,
+    critical_count: 1,
+    warning_count: 0,
+    rules: ["consumer_lag"],
+    downstream_components: ["etl"],
+    analysis: { assessment: "partial", ranked_causes: [] },
+  },
+  remediation: [],
+  reports: {
+    generated_at: new Date().toISOString(),
+    report_count: 4,
+    report_titles: ["Pipeline Health Report"],
+    simulated_finops: true,
+    cost_summary: "Simulated estimate only; not an actual AWS bill.",
+  },
+  failure_evaluation: {
+    generated_at: new Date().toISOString(),
+    scenario_count: 15,
+    detected_count: 15,
+    diagnosis_accuracy_rate: 0.8,
+    downstream_impact_accuracy_rate: 0.9,
+    remediation_success_count: 1,
+    recovery_verified_count: 1,
+    false_positives_total: 0,
+    scenarios: ["Kafka consumer stops"],
+  },
+});
+
+describe("platform overview API client", () => {
+  it("loads the implemented feature overview without credentials", async () => {
+    const fetch = vi.fn().mockResolvedValue(json(platformOverview()));
+    vi.stubGlobal("fetch", fetch);
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "http://127.0.0.1:9000");
+    const result = await fetchPlatformOverview();
+    expect(result.requestId).toBe(requestId);
+    expect(result.overview.failure_evaluation.scenario_count).toBe(15);
+    expect(fetch).toHaveBeenCalledWith(
+      "http://127.0.0.1:9000/api/v1/platform/overview",
+      expect.objectContaining({
+        credentials: "omit",
+        cache: "no-store",
+      }),
+    );
+  });
+
+  it("rejects malformed overview payloads", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({ source: "demo" })));
+    await expect(fetchPlatformOverview()).rejects.toMatchObject({
+      code: "invalid_response",
+    });
   });
 });
