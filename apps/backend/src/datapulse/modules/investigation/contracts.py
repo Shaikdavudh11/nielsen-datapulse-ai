@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 
+from datapulse.modules.investigation.root_cause import RootCauseAnalysis
 from datapulse.modules.telemetry.public import JobEvidence, ReliabilitySnapshot, RuleResult
 
 Capability = Literal["pipeline", "kafka", "etl", "kubernetes"]
@@ -132,7 +133,8 @@ class InvestigationReport(StrictModel):
     model: str | None
     prompt_version: Literal[1] = 1
     redaction_version: Literal[1] = 1
-    root_cause: Literal["undetermined"] = "undetermined"
+    root_cause: Literal["undetermined", "probable"] = "undetermined"
+    analysis: RootCauseAnalysis | None = None
     evidence: list[Evidence]
     findings: list[Finding]
     prioritized_finding_ids: list[str]
@@ -142,6 +144,12 @@ class InvestigationReport(StrictModel):
     input_tokens: int
     output_tokens: int
     usage_complete: bool
+
+    @model_validator(mode="after")
+    def grounded_assessment(self) -> Self:
+        if self.root_cause != (self.analysis.assessment if self.analysis else "undetermined"):
+            raise ValueError("Root cause assessment must agree with the evidence analysis")
+        return self
 
 
 class InvestigationRun(StrictModel):

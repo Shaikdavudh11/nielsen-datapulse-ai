@@ -135,3 +135,11 @@ observations per category (first seven plus latest, with explicit truncation),
 within the report storage budget. Thirteen source tests, eight correlation tests,
 three architecture checks, two PostgreSQL collection tests, Ruff and mypy passed.
 Live monitoring/Kubernetes readers have not been exercised against a running cluster.
+
+Report checkpoint: `graph-init`, bounded stdin `graph-register`, `graph-show`, and
+`analyze <incident-id> --graph-version N` reuse the local operator CLI. The existing
+immutable investigation stores the complete optional `analysis` document; old
+reports and ask/show/list remain compatible. RCA explicitly runs offline and never
+calls an LLM. Three PostgreSQL RCA tests plus nine prior investigation-history tests
+passed, including scope, graph snapshot retention, immutability, partial evidence,
+CLI round-trip and legacy report validation. Ruff and strict mypy passed.

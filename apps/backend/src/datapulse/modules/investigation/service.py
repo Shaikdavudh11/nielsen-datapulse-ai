@@ -45,6 +45,7 @@ class InvestigationService:
                     configuration=dict(
                         investigation=settings.investigation.model_dump(mode="json"),
                         reliability=settings.reliability.model_dump(mode="json"),
+                        root_cause=settings.root_cause.model_dump(mode="json"),
                     ),
                 )
             )
