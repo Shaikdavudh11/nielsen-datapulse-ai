@@ -8,6 +8,7 @@ import { PlatformArchitectureWorkspace } from "./platform-architecture-workspace
 import { RemediationWorkspace } from "./remediation-workspace";
 import { ReportsWorkspace } from "./reports-workspace";
 import { SystemPosturePanel } from "./system-posture-panel";
+import { TelemetryChartsPanel } from "./telemetry-charts";
 import { WorkbenchWorkspace } from "./workbench-workspace";
 
 const requestId = "48c30320-4fee-42c1-8ea2-dc189f84fa9e";
@@ -25,6 +26,7 @@ const clientMocks = vi.hoisted(() => ({
   fetchFailureEvaluationMarkdown: vi.fn(),
   fetchArchitectureInventory: vi.fn(),
   fetchSystemPosture: vi.fn(),
+  fetchTelemetrySeries: vi.fn(),
   fetchWorkbenchState: vi.fn(),
   workbenchOpenIncident: vi.fn(),
 }));
@@ -133,6 +135,39 @@ describe("platform module workspaces", () => {
       },
     });
 
+    clientMocks.fetchTelemetrySeries.mockResolvedValue({
+      requestId,
+      data: {
+        generated_at: new Date().toISOString(),
+        source: "simulation",
+        disclosure: "Simulated telemetry stream.",
+        points: [
+          {
+            timestamp: new Date().toISOString(),
+            consumer_lag: 420,
+            lag_threshold: 1000,
+            throughput_per_sec: 3.1,
+            freshness_seconds: 120,
+            freshness_threshold: 300,
+            completeness: 1,
+            trace_id: "0123456789abcdef0123456789abcdef",
+            span_id: "0123456789abcdef",
+          },
+        ],
+        traces: [
+          {
+            timestamp: new Date().toISOString(),
+            trace_id: "0123456789abcdef0123456789abcdef",
+            span_id: "0123456789abcdef",
+            request_id: requestId,
+            component: "kafka_consumer",
+            event: "telemetry.window_evaluated",
+            level: "INFO",
+            duration_ms: 14.2,
+          },
+        ],
+      },
+    });
     const user = userEvent.setup();
     render(<PipelinesWorkspace />);
     await waitFor(() =>
@@ -680,5 +715,13 @@ describe("platform module workspaces", () => {
     await waitFor(() =>
       expect(clientMocks.workbenchOpenIncident).toHaveBeenCalled(),
     );
+
+    render(<TelemetryChartsPanel />);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("img", { name: "Consumer lag time-series SVG chart" }),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.getByText("telemetry.window_evaluated")).toBeInTheDocument();
   });
 });

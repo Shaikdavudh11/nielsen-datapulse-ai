@@ -4703,6 +4703,106 @@
         "title": "SystemProbeView",
         "type": "object"
       },
+      "TelemetryPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "completeness": {
+            "title": "Completeness",
+            "type": "number"
+          },
+          "consumer_lag": {
+            "title": "Consumer Lag",
+            "type": "integer"
+          },
+          "freshness_seconds": {
+            "title": "Freshness Seconds",
+            "type": "number"
+          },
+          "freshness_threshold": {
+            "title": "Freshness Threshold",
+            "type": "number"
+          },
+          "lag_threshold": {
+            "title": "Lag Threshold",
+            "type": "integer"
+          },
+          "span_id": {
+            "title": "Span Id",
+            "type": "string"
+          },
+          "throughput_per_sec": {
+            "title": "Throughput Per Sec",
+            "type": "number"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp",
+          "consumer_lag",
+          "lag_threshold",
+          "throughput_per_sec",
+          "freshness_seconds",
+          "freshness_threshold",
+          "completeness",
+          "trace_id",
+          "span_id"
+        ],
+        "title": "TelemetryPoint",
+        "type": "object"
+      },
+      "TelemetrySeriesResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "disclosure": {
+            "title": "Disclosure",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TelemetryPoint"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "source": {
+            "enum": [
+              "observed",
+              "simulation"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "traces": {
+            "items": {
+              "$ref": "#/components/schemas/TraceLogEntry"
+            },
+            "title": "Traces",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "source",
+          "disclosure",
+          "points",
+          "traces"
+        ],
+        "title": "TelemetrySeriesResponse",
+        "type": "object"
+      },
       "TimeWindow": {
         "additionalProperties": false,
         "properties": {
@@ -4752,6 +4852,67 @@
           "restrictions"
         ],
         "title": "ToolCapabilitySpec",
+        "type": "object"
+      },
+      "TraceLogEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "component": {
+            "enum": [
+              "api",
+              "kafka_consumer",
+              "etl_worker",
+              "reliability_engine"
+            ],
+            "title": "Component",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "number"
+          },
+          "event": {
+            "title": "Event",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "INFO",
+              "WARNING",
+              "ERROR"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "request_id": {
+            "title": "Request Id",
+            "type": "string"
+          },
+          "span_id": {
+            "title": "Span Id",
+            "type": "string"
+          },
+          "timestamp": {
+            "format": "date-time",
+            "title": "Timestamp",
+            "type": "string"
+          },
+          "trace_id": {
+            "title": "Trace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "timestamp",
+          "trace_id",
+          "span_id",
+          "request_id",
+          "component",
+          "event",
+          "level",
+          "duration_ms"
+        ],
+        "title": "TraceLogEntry",
         "type": "object"
       },
       "TriageRunRequest": {
@@ -5910,6 +6071,132 @@
         "summary": "Get Platform System",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/telemetry/series": {
+      "get": {
+        "operationId": "get_platform_telemetry_series",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TelemetrySeriesResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Get Platform Telemetry Series",
+        "tags": [
+          "platform-telemetry"
+        ]
+      }
+    },
+    "/api/v1/platform/telemetry/stream": {
+      "get": {
+        "operationId": "stream_platform_telemetry",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "count",
+            "required": false,
+            "schema": {
+              "default": 12,
+              "maximum": 30,
+              "minimum": 1,
+              "title": "Count",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "interval_ms",
+            "required": false,
+            "schema": {
+              "default": 1000,
+              "maximum": 5000,
+              "minimum": 50,
+              "title": "Interval Ms",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Stream Platform Telemetry",
+        "tags": [
+          "platform-telemetry"
         ]
       }
     },

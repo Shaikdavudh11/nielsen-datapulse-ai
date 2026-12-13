@@ -245,6 +245,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/telemetry/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Platform Telemetry Series */
+        get: operations["get_platform_telemetry_series"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/telemetry/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Stream Platform Telemetry */
+        get: operations["stream_platform_telemetry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/triage/run": {
         parameters: {
             query?: never;
@@ -2353,6 +2387,49 @@ export interface components {
              */
             status: "ok" | "not_configured" | "unavailable";
         };
+        /** TelemetryPoint */
+        TelemetryPoint: {
+            /** Completeness */
+            completeness: number;
+            /** Consumer Lag */
+            consumer_lag: number;
+            /** Freshness Seconds */
+            freshness_seconds: number;
+            /** Freshness Threshold */
+            freshness_threshold: number;
+            /** Lag Threshold */
+            lag_threshold: number;
+            /** Span Id */
+            span_id: string;
+            /** Throughput Per Sec */
+            throughput_per_sec: number;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Trace Id */
+            trace_id: string;
+        };
+        /** TelemetrySeriesResponse */
+        TelemetrySeriesResponse: {
+            /** Disclosure */
+            disclosure: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Points */
+            points: components["schemas"]["TelemetryPoint"][];
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "observed" | "simulation";
+            /** Traces */
+            traces: components["schemas"]["TraceLogEntry"][];
+        };
         /** TimeWindow */
         TimeWindow: {
             /**
@@ -2377,6 +2454,34 @@ export interface components {
             restrictions: string;
             /** Scope */
             scope: string;
+        };
+        /** TraceLogEntry */
+        TraceLogEntry: {
+            /**
+             * Component
+             * @enum {string}
+             */
+            component: "api" | "kafka_consumer" | "etl_worker" | "reliability_engine";
+            /** Duration Ms */
+            duration_ms: number;
+            /** Event */
+            event: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "INFO" | "WARNING" | "ERROR";
+            /** Request Id */
+            request_id: string;
+            /** Span Id */
+            span_id: string;
+            /**
+             * Timestamp
+             * Format: date-time
+             */
+            timestamp: string;
+            /** Trace Id */
+            trace_id: string;
         };
         /** TriageRunRequest */
         TriageRunRequest: {
@@ -3175,6 +3280,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemPostureResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_platform_telemetry_series: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelemetrySeriesResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stream_platform_telemetry: {
+        parameters: {
+            query?: {
+                count?: number;
+                interval_ms?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Invalid request */

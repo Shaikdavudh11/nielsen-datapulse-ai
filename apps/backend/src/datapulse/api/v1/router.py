@@ -9,6 +9,7 @@ from datapulse.api.v1.platform import router as platform_router
 from datapulse.api.v1.platform_investigations import router as platform_investigations_router
 from datapulse.api.v1.platform_pipelines import router as platform_pipelines_router
 from datapulse.api.v1.platform_remediation import router as platform_remediation_router
+from datapulse.api.v1.platform_telemetry import router as platform_telemetry_router
 from datapulse.api.v1.platform_workbench import router as platform_workbench_router
 from datapulse.core.errors import ERROR_RESPONSES
 from datapulse.modules.health.contracts import HealthResponse
@@ -18,6 +19,7 @@ router.include_router(platform_router)
 router.include_router(platform_pipelines_router)
 router.include_router(platform_investigations_router)
 router.include_router(platform_remediation_router)
+router.include_router(platform_telemetry_router)
 router.include_router(platform_workbench_router)
 
 

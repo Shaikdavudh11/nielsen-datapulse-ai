@@ -294,3 +294,22 @@ def test_platform_end_to_end_triage_flow() -> None:
     assert verified_payload["remediation_state"] == "verified"
     assert len(verified_payload["recovery_checks"]) == 6
     assert "# Pipeline Health Report" in verified_payload["post_incident_markdown"]
+
+
+def test_platform_telemetry_series_and_sse_stream() -> None:
+    api = client()
+    series = api.get("/api/v1/platform/telemetry/series")
+    assert series.status_code == 200
+    payload = series.json()
+    assert payload["source"] == "simulation"
+    assert len(payload["points"]) == 12
+    assert len(payload["traces"]) == 12
+
+    with api.stream(
+        "GET", "/api/v1/platform/telemetry/stream?count=2&interval_ms=50"
+    ) as stream:
+        assert stream.status_code == 200
+        assert stream.headers["content-type"].startswith("text/event-stream")
+        body = "".join(stream.iter_text())
+    assert body.count("event: telemetry") == 2
+    assert '"consumer_lag"' in body

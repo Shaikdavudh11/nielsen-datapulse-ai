@@ -40,6 +40,8 @@ export type ProposeActionRequest =
   components["schemas"]["ProposeActionRequest"];
 export type ApproveActionRequest =
   components["schemas"]["ApproveActionRequest"];
+export type TelemetrySeriesResponse =
+  components["schemas"]["TelemetrySeriesResponse"];
 export type WorkspaceRole = WorkbenchStateResponse["active_role"];
 
 export type HealthResult = { health: HealthResponse; requestId: string };
@@ -541,4 +543,19 @@ export function workbenchResetDemo(
     method: "POST",
     extraHeaders: workbenchHeaders(role, actor),
   });
+}
+
+export function fetchTelemetrySeries(options?: {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}): Promise<ApiResult<TelemetrySeriesResponse>> {
+  return requestJson<TelemetrySeriesResponse>({
+    path: "/api/v1/platform/telemetry/series",
+    label: "telemetry series",
+    ...options,
+  });
+}
+
+export function getTelemetryStreamUrl(count = 20, intervalMs = 900): string {
+  return `${getApiBaseUrl()}/api/v1/platform/telemetry/stream?count=${count}&interval_ms=${intervalMs}`;
 }

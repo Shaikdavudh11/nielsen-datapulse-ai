@@ -156,6 +156,15 @@ test("navigates across all platform module pages without runtime errors", async 
   await expect(page.getByText("Approval decision processed.")).toBeVisible();
   await expect(page.getByText("incident.resolved").first()).toBeVisible();
 
+  await page.goto("/system");
+  await expect(
+    page.getByRole("img", { name: "Consumer lag time-series SVG chart" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Stream live (SSE)" }).click();
+  await expect(
+    page.getByRole("button", { name: "Pause stream" }),
+  ).toBeVisible();
+
   expect(errors).toEqual([]);
 });
 
