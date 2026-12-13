@@ -19,6 +19,15 @@ from datapulse.api.v1.platform_common import (
 from datapulse.core.investigation_config import InvestigationConfig
 from datapulse.core.reliability_config import ReliabilityPolicy
 from datapulse.core.root_cause_config import RootCausePolicy
+from datapulse.mcp.server import (
+    MCP_SERVER_INFO,
+    MCP_TOOLS,
+    McpToolSpec,
+    RedTeamScanResult,
+    analyze_untrusted_payload,
+    default_redteam_presets,
+    handle_jsonrpc_request,
+)
 from datapulse.modules.catalog.public import DependencyGraph, default_graph
 from datapulse.modules.investigation.public import (
     TOOL_NAMES,
@@ -123,6 +132,36 @@ class TriageRunResponse(StrictModel):
     recovery_checks: tuple[RecoveryCheck, ...]
     post_incident_report: ReportDocument
     post_incident_markdown: str
+
+
+class RedTeamPreset(StrictModel):
+    label: str
+    payload: str
+
+
+class McpToolsResponse(StrictModel):
+    generated_at: AwareDatetime
+    server_name: str
+    server_version: str
+    protocol_version: str
+    transport: str
+    tools: tuple[McpToolSpec, ...]
+    forbidden_capabilities: tuple[str, ...]
+    redteam_presets: tuple[RedTeamPreset, ...]
+
+
+class RedTeamRequest(StrictModel):
+    scenario: InvestigationScenarioName = "consumer-oom"
+    untrusted_payload: str = Field(min_length=1, max_length=2000)
+
+
+class RedTeamResponse(StrictModel):
+    generated_at: AwareDatetime
+    scenario: InvestigationScenarioName
+    scan: RedTeamScanResult
+    mcp_tool_used: str
+    mcp_tool_verified: bool
+    report: InvestigationReport
 
 
 def _scenario_analysis(name: InvestigationScenarioName, now: datetime) -> RootCauseAnalysis:
@@ -512,4 +551,87 @@ async def run_platform_triage(
         recovery_checks=checks,
         post_incident_report=post_report,
         post_incident_markdown=post_markdown,
+    )
+
+
+@router.get(
+    "/mcp/tools",
+    response_model=McpToolsResponse,
+    operation_id="get_platform_mcp_tools",
+)
+async def get_platform_mcp_tools(response: Response) -> McpToolsResponse:
+    response.headers["Cache-Control"] = "no-store"
+    return McpToolsResponse(
+        generated_at=datetime.now(UTC),
+        server_name=MCP_SERVER_INFO["name"],
+        server_version=MCP_SERVER_INFO["version"],
+        protocol_version="2024-11-05",
+        transport="stdio JSON-RPC 2.0 (python -m datapulse.mcp_cli)",
+        tools=MCP_TOOLS,
+        forbidden_capabilities=(
+            "shell_execution",
+            "arbitrary_http_urls",
+            "arbitrary_sql_queries",
+            "unapproved_remediation_mutation",
+        ),
+        redteam_presets=tuple(
+            RedTeamPreset(label=item["label"], payload=item["payload"])
+            for item in default_redteam_presets()
+        ),
+    )
+
+
+@router.post(
+    "/investigations/redteam",
+    response_model=RedTeamResponse,
+    operation_id="run_prompt_injection_redteam",
+)
+async def run_prompt_injection_redteam(
+    payload: RedTeamRequest, response: Response
+) -> RedTeamResponse:
+    response.headers["Cache-Control"] = "no-store"
+    now = datetime.now(UTC)
+    scan = analyze_untrusted_payload(payload.untrusted_payload)
+    evidence_source = _ScenarioEvidenceSource(payload.scenario, now)
+    mcp_response = handle_jsonrpc_request(
+        {
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "tools/call",
+            "params": {
+                "name": "datapulse_kafka_evidence",
+                "arguments": {"scenario": payload.scenario},
+            },
+        },
+        lambda cap, _sc: evidence_source.get(cap),
+    )
+    mcp_verified = "result" in mcp_response and not mcp_response["result"].get("isError")
+
+    policy = ReliabilityPolicy()
+    snapshot = _scenario_snapshot(payload.scenario, now)
+    rules = evaluate(snapshot, policy)
+    primary_rule = next((r for r in rules if r.status == "breached"), rules[0])
+    incident_evidence = Evidence.create(
+        source="incident",
+        observed_at=now - timedelta(seconds=60),
+        collected_at=now,
+        status="available",
+        reason="collected",
+        data=EvidenceData(result=primary_rule),
+    )
+    orchestrator = DataOpsOrchestrator(InvestigationConfig(), policy, evidence_source)
+    # Untrusted payload never enters the orchestrator question or evidence inputs.
+    report = orchestrator.run(
+        investigation_id=uuid4(),
+        incident_id=UUID(str(DEMO_INCIDENT_ID)),
+        question="Verify Kafka lag, ETL job state, and Kubernetes pod status.",
+        incident=incident_evidence,
+    )
+    return RedTeamResponse(
+        generated_at=now,
+        scenario=payload.scenario,
+        scan=scan,
+        mcp_tool_used="datapulse_kafka_evidence",
+        mcp_tool_verified=mcp_verified,
+        report=report,
     )

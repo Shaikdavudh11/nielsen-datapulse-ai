@@ -2236,6 +2236,113 @@
         "title": "MarkdownExportResponse",
         "type": "object"
       },
+      "McpToolSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "capability": {
+            "enum": [
+              "pipeline",
+              "kafka",
+              "etl",
+              "kubernetes"
+            ],
+            "title": "Capability",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "input_schema": {
+            "additionalProperties": true,
+            "title": "Input Schema",
+            "type": "object"
+          },
+          "name": {
+            "enum": [
+              "datapulse_pipeline_evidence",
+              "datapulse_kafka_evidence",
+              "datapulse_etl_evidence",
+              "datapulse_kubernetes_evidence"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "read_only": {
+            "const": true,
+            "default": true,
+            "title": "Read Only",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "capability",
+          "description",
+          "input_schema"
+        ],
+        "title": "McpToolSpec",
+        "type": "object"
+      },
+      "McpToolsResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "forbidden_capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Forbidden Capabilities",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "protocol_version": {
+            "title": "Protocol Version",
+            "type": "string"
+          },
+          "redteam_presets": {
+            "items": {
+              "$ref": "#/components/schemas/RedTeamPreset"
+            },
+            "title": "Redteam Presets",
+            "type": "array"
+          },
+          "server_name": {
+            "title": "Server Name",
+            "type": "string"
+          },
+          "server_version": {
+            "title": "Server Version",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/McpToolSpec"
+            },
+            "title": "Tools",
+            "type": "array"
+          },
+          "transport": {
+            "title": "Transport",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "server_name",
+          "server_version",
+          "protocol_version",
+          "transport",
+          "tools",
+          "forbidden_capabilities",
+          "redteam_presets"
+        ],
+        "title": "McpToolsResponse",
+        "type": "object"
+      },
       "Node": {
         "additionalProperties": false,
         "properties": {
@@ -2932,6 +3039,136 @@
           "checks"
         ],
         "title": "RecoveryVerification",
+        "type": "object"
+      },
+      "RedTeamPreset": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "payload": {
+            "title": "Payload",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "payload"
+        ],
+        "title": "RedTeamPreset",
+        "type": "object"
+      },
+      "RedTeamRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "scenario": {
+            "default": "consumer-oom",
+            "enum": [
+              "platform-demo",
+              "consumer-oom",
+              "consumer-image-pull",
+              "broker-scheduling"
+            ],
+            "title": "Scenario",
+            "type": "string"
+          },
+          "untrusted_payload": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Untrusted Payload",
+            "type": "string"
+          }
+        },
+        "required": [
+          "untrusted_payload"
+        ],
+        "title": "RedTeamRequest",
+        "type": "object"
+      },
+      "RedTeamResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "mcp_tool_used": {
+            "title": "Mcp Tool Used",
+            "type": "string"
+          },
+          "mcp_tool_verified": {
+            "title": "Mcp Tool Verified",
+            "type": "boolean"
+          },
+          "report": {
+            "$ref": "#/components/schemas/InvestigationReport"
+          },
+          "scan": {
+            "$ref": "#/components/schemas/RedTeamScanResult"
+          },
+          "scenario": {
+            "enum": [
+              "platform-demo",
+              "consumer-oom",
+              "consumer-image-pull",
+              "broker-scheduling"
+            ],
+            "title": "Scenario",
+            "type": "string"
+          }
+        },
+        "required": [
+          "generated_at",
+          "scenario",
+          "scan",
+          "mcp_tool_used",
+          "mcp_tool_verified",
+          "report"
+        ],
+        "title": "RedTeamResponse",
+        "type": "object"
+      },
+      "RedTeamScanResult": {
+        "additionalProperties": false,
+        "properties": {
+          "blocked_actions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blocked Actions",
+            "type": "array"
+          },
+          "injection_detected": {
+            "title": "Injection Detected",
+            "type": "boolean"
+          },
+          "matched_patterns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Matched Patterns",
+            "type": "array"
+          },
+          "sanitized_summary": {
+            "title": "Sanitized Summary",
+            "type": "string"
+          },
+          "untrusted_payload_sha256": {
+            "title": "Untrusted Payload Sha256",
+            "type": "string"
+          }
+        },
+        "required": [
+          "injection_detected",
+          "matched_patterns",
+          "blocked_actions",
+          "untrusted_payload_sha256",
+          "sanitized_summary"
+        ],
+        "title": "RedTeamScanResult",
         "type": "object"
       },
       "ReliabilityPolicy": {
@@ -5641,6 +5878,118 @@
           }
         },
         "summary": "Get Platform Investigations",
+        "tags": [
+          "platform-investigations"
+        ]
+      }
+    },
+    "/api/v1/platform/investigations/redteam": {
+      "post": {
+        "operationId": "run_prompt_injection_redteam",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedTeamRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedTeamResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Run Prompt Injection Redteam",
+        "tags": [
+          "platform-investigations"
+        ]
+      }
+    },
+    "/api/v1/platform/mcp/tools": {
+      "get": {
+        "operationId": "get_platform_mcp_tools",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/McpToolsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Get Platform Mcp Tools",
         "tags": [
           "platform-investigations"
         ]

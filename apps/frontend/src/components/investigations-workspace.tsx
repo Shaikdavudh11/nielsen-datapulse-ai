@@ -21,6 +21,7 @@ import {
   downloadTextFile,
   titleCase,
 } from "@/components/platform-ui";
+import { McpRedteamPanel } from "@/components/mcp-redteam-panel";
 import { TopologyMap } from "@/components/topology-map";
 import { usePlatformResource } from "@/hooks/use-platform-resource";
 import {
@@ -527,6 +528,8 @@ export function InvestigationsWorkspace() {
           </div>
         )}
       </section>
+
+      <McpRedteamPanel scenario={selectedKey} />
     </div>
   );
 }

@@ -42,6 +42,9 @@ export type ApproveActionRequest =
   components["schemas"]["ApproveActionRequest"];
 export type TelemetrySeriesResponse =
   components["schemas"]["TelemetrySeriesResponse"];
+export type McpToolsResponse = components["schemas"]["McpToolsResponse"];
+export type RedTeamRequest = components["schemas"]["RedTeamRequest"];
+export type RedTeamResponse = components["schemas"]["RedTeamResponse"];
 export type WorkspaceRole = WorkbenchStateResponse["active_role"];
 
 export type HealthResult = { health: HealthResponse; requestId: string };
@@ -558,4 +561,28 @@ export function fetchTelemetrySeries(options?: {
 
 export function getTelemetryStreamUrl(count = 20, intervalMs = 900): string {
   return `${getApiBaseUrl()}/api/v1/platform/telemetry/stream?count=${count}&interval_ms=${intervalMs}`;
+}
+
+export function fetchMcpTools(options?: {
+  signal?: AbortSignal;
+  timeoutMs?: number;
+}): Promise<ApiResult<McpToolsResponse>> {
+  return requestJson<McpToolsResponse>({
+    path: "/api/v1/platform/mcp/tools",
+    label: "MCP tools catalog",
+    ...options,
+  });
+}
+
+export function runPromptInjectionRedteam(
+  payload: RedTeamRequest,
+  options?: { signal?: AbortSignal; timeoutMs?: number },
+): Promise<ApiResult<RedTeamResponse>> {
+  return requestJson<RedTeamResponse>({
+    path: "/api/v1/platform/investigations/redteam",
+    label: "prompt-injection red-team test",
+    method: "POST",
+    body: payload,
+    ...options,
+  });
 }

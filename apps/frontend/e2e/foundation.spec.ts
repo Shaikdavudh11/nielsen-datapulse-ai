@@ -128,6 +128,14 @@ test("navigates across all platform module pages without runtime errors", async 
   await askButton.scrollIntoViewIfNeeded();
   await askButton.click();
   await expect(page.getByText("Backend-rendered findings")).toBeVisible();
+  const redteamButton = page.getByRole("button", {
+    name: /Test injection defense/i,
+  });
+  await redteamButton.scrollIntoViewIfNeeded();
+  await redteamButton.click();
+  await expect(
+    page.getByText("Prompt-injection attempt detected and quarantined"),
+  ).toBeVisible();
 
   await page.goto("/recovery");
   const evaluateButton = page.getByRole("button", {

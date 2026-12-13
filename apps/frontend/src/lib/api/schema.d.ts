@@ -109,6 +109,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/investigations/redteam": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Prompt Injection Redteam */
+        post: operations["run_prompt_injection_redteam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/mcp/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Platform Mcp Tools */
+        get: operations["get_platform_mcp_tools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/overview": {
         parameters: {
             query?: never;
@@ -1420,6 +1454,53 @@ export interface components {
              */
             generated_at: string;
         };
+        /** McpToolSpec */
+        McpToolSpec: {
+            /**
+             * Capability
+             * @enum {string}
+             */
+            capability: "pipeline" | "kafka" | "etl" | "kubernetes";
+            /** Description */
+            description: string;
+            /** Input Schema */
+            input_schema: {
+                [key: string]: unknown;
+            };
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "datapulse_pipeline_evidence" | "datapulse_kafka_evidence" | "datapulse_etl_evidence" | "datapulse_kubernetes_evidence";
+            /**
+             * Read Only
+             * @default true
+             * @constant
+             */
+            read_only: true;
+        };
+        /** McpToolsResponse */
+        McpToolsResponse: {
+            /** Forbidden Capabilities */
+            forbidden_capabilities: string[];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Protocol Version */
+            protocol_version: string;
+            /** Redteam Presets */
+            redteam_presets: components["schemas"]["RedTeamPreset"][];
+            /** Server Name */
+            server_name: string;
+            /** Server Version */
+            server_version: string;
+            /** Tools */
+            tools: components["schemas"]["McpToolSpec"][];
+            /** Transport */
+            transport: string;
+        };
         /** Node */
         Node: {
             /** Id */
@@ -1706,6 +1787,56 @@ export interface components {
             checked_at: string;
             /** Checks */
             checks: components["schemas"]["RecoveryCheck"][];
+        };
+        /** RedTeamPreset */
+        RedTeamPreset: {
+            /** Label */
+            label: string;
+            /** Payload */
+            payload: string;
+        };
+        /** RedTeamRequest */
+        RedTeamRequest: {
+            /**
+             * Scenario
+             * @default consumer-oom
+             * @enum {string}
+             */
+            scenario: "platform-demo" | "consumer-oom" | "consumer-image-pull" | "broker-scheduling";
+            /** Untrusted Payload */
+            untrusted_payload: string;
+        };
+        /** RedTeamResponse */
+        RedTeamResponse: {
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Mcp Tool Used */
+            mcp_tool_used: string;
+            /** Mcp Tool Verified */
+            mcp_tool_verified: boolean;
+            report: components["schemas"]["InvestigationReport"];
+            scan: components["schemas"]["RedTeamScanResult"];
+            /**
+             * Scenario
+             * @enum {string}
+             */
+            scenario: "platform-demo" | "consumer-oom" | "consumer-image-pull" | "broker-scheduling";
+        };
+        /** RedTeamScanResult */
+        RedTeamScanResult: {
+            /** Blocked Actions */
+            blocked_actions: string[];
+            /** Injection Detected */
+            injection_detected: boolean;
+            /** Matched Patterns */
+            matched_patterns: string[];
+            /** Sanitized Summary */
+            sanitized_summary: string;
+            /** Untrusted Payload Sha256 */
+            untrusted_payload_sha256: string;
         };
         /** ReliabilityPolicy */
         ReliabilityPolicy: {
@@ -2896,6 +3027,104 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InvestigationsWorkspaceResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    run_prompt_injection_redteam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedTeamRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedTeamResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_platform_mcp_tools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpToolsResponse"];
                 };
             };
             /** @description Invalid request */
