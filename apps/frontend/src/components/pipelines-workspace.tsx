@@ -93,18 +93,22 @@ export function PipelinesWorkspace() {
     );
   }
 
-  const active = simulation ?? state.data.baseline;
-  const { runtime } = state.data;
+  const { runtime, baseline } = state.data;
+  const selectedPreset =
+    PRESETS.find((item) => item.id === preset) ?? PRESETS[0];
 
-  async function handleSimulate(
-    chosenPreset: PipelineSimulationRequest["preset"] = preset,
-  ) {
+  function selectPreset(nextPreset: PipelineSimulationRequest["preset"]) {
+    setPreset(nextPreset);
+    setSimulation(null);
+    setSimError(null);
+  }
+
+  async function handleSimulate() {
     setRunning(true);
     setSimError(null);
-    setPreset(chosenPreset);
     try {
       const response = await simulatePipeline({
-        preset: chosenPreset,
+        preset,
         batch_size: batchSize,
         seed: 42,
         inject_duplicate: injectDuplicate,
@@ -128,7 +132,7 @@ export function PipelinesWorkspace() {
       <WorkspaceHeader
         eyebrow="Streaming, ETL & Deterministic Reliability"
         title="Pipelines & data quality"
-        description="Inspect synthetic media audience ingestion, deterministic ETL state transitions and dataset publication, and all eight configurable reliability rules."
+        description="Select a pipeline scenario and fault-injection options, then click Run simulation to generate synthetic audience events, run deterministic ETL, and evaluate all eight reliability rules."
         onRefresh={() => {
           setSimulation(null);
           void refresh();
@@ -138,18 +142,26 @@ export function PipelinesWorkspace() {
       <section className="grid gap-3 md:grid-cols-4">
         <MetricTile
           label="Kafka topic"
-          value={active.stream_config.topic}
-          detail={`DLQ: ${active.stream_config.dlq_topic}`}
+          value={baseline.stream_config.topic}
+          detail={`DLQ: ${baseline.stream_config.dlq_topic}`}
         />
         <MetricTile
           label="ETL job state"
-          value={titleCase(active.etl.state)}
-          detail={`Expected ${active.etl.expected_events}, actual ${active.etl.actual_events}`}
+          value={simulation ? titleCase(simulation.etl.state) : "Pending run"}
+          detail={
+            simulation
+              ? `Expected ${simulation.etl.expected_events}, actual ${simulation.etl.actual_events}`
+              : `Selected: ${selectedPreset.label}`
+          }
         />
         <MetricTile
           label="Open rule breaches"
-          value={active.open_incident_rules.length}
-          detail="of 8 deterministic rules"
+          value={simulation ? simulation.open_incident_rules.length : "—"}
+          detail={
+            simulation
+              ? "of 8 deterministic rules"
+              : "Click Run simulation to evaluate"
+          }
         />
         <MetricTile
           label="Runtime PostgreSQL / Consumer"
@@ -165,14 +177,11 @@ export function PipelinesWorkspace() {
               Interactive pipeline & failure simulator
             </h2>
             <p className="mt-1 text-xs text-muted-foreground">
-              Select any preset or fault injection toggle to run synthetic
-              events through ETL transformation and all 8 reliability rules.
+              Choose one of the 7 scenarios below, adjust options if needed, and
+              click Run simulation to execute and inspect the full analysis.
             </p>
           </div>
-          <Button
-            disabled={running}
-            onClick={() => void handleSimulate(preset)}
-          >
+          <Button disabled={running} onClick={() => void handleSimulate()}>
             <Play size={14} />
             {running ? "Running simulation…" : "Run simulation"}
           </Button>
@@ -183,10 +192,11 @@ export function PipelinesWorkspace() {
             <button
               key={item.id}
               type="button"
-              onClick={() => void handleSimulate(item.id)}
+              aria-pressed={preset === item.id}
+              onClick={() => selectPreset(item.id)}
               className={cn(
                 "rounded-lg border p-3 text-left transition-colors",
-                active.preset === item.id
+                preset === item.id
                   ? "border-primary bg-[#edf7f2]"
                   : "hover:bg-muted/60",
               )}
@@ -205,7 +215,10 @@ export function PipelinesWorkspace() {
             <select
               aria-label="Batch size"
               value={batchSize}
-              onChange={(event) => setBatchSize(Number(event.target.value))}
+              onChange={(event) => {
+                setBatchSize(Number(event.target.value));
+                setSimulation(null);
+              }}
               className="rounded border bg-background px-2 py-1"
             >
               {[2, 4, 6, 10, 15, 20].map((count) => (
@@ -219,7 +232,10 @@ export function PipelinesWorkspace() {
             <input
               type="checkbox"
               checked={injectDuplicate}
-              onChange={(event) => setInjectDuplicate(event.target.checked)}
+              onChange={(event) => {
+                setInjectDuplicate(event.target.checked);
+                setSimulation(null);
+              }}
             />
             Inject duplicate replay
           </label>
@@ -227,7 +243,10 @@ export function PipelinesWorkspace() {
             <input
               type="checkbox"
               checked={injectSchemaDrift}
-              onChange={(event) => setInjectSchemaDrift(event.target.checked)}
+              onChange={(event) => {
+                setInjectSchemaDrift(event.target.checked);
+                setSimulation(null);
+              }}
             />
             Inject schema_version=2 drift
           </label>
@@ -235,7 +254,10 @@ export function PipelinesWorkspace() {
             <input
               type="checkbox"
               checked={dropLastForEtl}
-              onChange={(event) => setDropLastForEtl(event.target.checked)}
+              onChange={(event) => {
+                setDropLastForEtl(event.target.checked);
+                setSimulation(null);
+              }}
             />
             Drop 1 record before ETL
           </label>
@@ -245,202 +267,224 @@ export function PipelinesWorkspace() {
         )}
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-2">
-        <div className="min-w-0 rounded-lg border bg-card p-5">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="flex size-9 items-center justify-center rounded-lg bg-[#edf7f2] text-primary">
-                <GitBranch size={18} aria-hidden="true" />
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold">
-                  8 deterministic reliability rules
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  No LLM calculations; window {active.policy.window_seconds}s
-                </p>
-              </div>
-            </div>
-            <StatusPill
-              status={
-                active.open_incident_rules.length > 0 ? "degraded" : "healthy"
-              }
-            />
-          </div>
-          <div className="mt-4 space-y-2">
-            {active.rule_results.map((rule) => (
-              <div
-                key={rule.rule}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs"
-              >
-                <div className="min-w-0">
-                  <p className="font-semibold">{titleCase(rule.rule)}</p>
-                  <p className="text-[11px] text-muted-foreground">
-                    Value: {String(rule.value ?? "null")} · Threshold:{" "}
-                    {String(rule.threshold ?? "null")}
-                  </p>
-                </div>
-                <StatusPill status={rule.status} />
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="min-w-0 space-y-4">
+      {!simulation ? (
+        <section className="rounded-lg border border-dashed bg-card p-6 text-center">
+          <p className="text-sm font-semibold">
+            Ready to simulate: {selectedPreset.label}
+          </p>
+          <p className="mx-auto mt-2 max-w-xl text-xs leading-5 text-muted-foreground">
+            {selectedPreset.summary} Click <strong>Run simulation</strong> above
+            to generate {batchSize} synthetic events, execute deterministic ETL
+            transformation, and evaluate all 8 reliability rules.
+          </p>
+        </section>
+      ) : (
+        <section className="grid gap-4 xl:grid-cols-2">
           <div className="min-w-0 rounded-lg border bg-card p-5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="flex size-9 items-center justify-center rounded-lg bg-[#f0f5ff] text-[#335c9c]">
-                  <Workflow size={18} aria-hidden="true" />
+                <span className="flex size-9 items-center justify-center rounded-lg bg-[#edf7f2] text-primary">
+                  <GitBranch size={18} aria-hidden="true" />
                 </span>
                 <div>
                   <h2 className="text-sm font-semibold">
-                    ETL lifecycle & dataset publication
+                    8 deterministic reliability rules
                   </h2>
                   <p className="text-xs text-muted-foreground">
-                    States: {active.stream_config.etl_states.join(" → ")}
+                    No LLM calculations; window{" "}
+                    {simulation.policy.window_seconds}s
                   </p>
                 </div>
               </div>
-              <StatusPill status={active.etl.state} />
+              <StatusPill
+                status={
+                  simulation.open_incident_rules.length > 0
+                    ? "degraded"
+                    : "healthy"
+                }
+              />
             </div>
-
-            <div className="mt-4 flex flex-wrap gap-2">
-              {active.etl.history.map((step, index) => (
-                <span
-                  key={`${step}-${index}`}
-                  className="rounded-md border bg-muted/50 px-2.5 py-1 text-xs font-medium"
+            <div className="mt-4 space-y-2">
+              {simulation.rule_results.map((rule) => (
+                <div
+                  key={rule.rule}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2.5 text-xs"
                 >
-                  {step}
-                </span>
+                  <div className="min-w-0">
+                    <p className="font-semibold">{titleCase(rule.rule)}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      Value: {String(rule.value ?? "null")} · Threshold:{" "}
+                      {String(rule.threshold ?? "null")}
+                    </p>
+                  </div>
+                  <StatusPill status={rule.status} />
+                </div>
               ))}
             </div>
+          </div>
 
-            {active.etl.error_code && (
-              <p className="mt-3 rounded-md bg-[#fff1ed] px-3 py-2 text-xs text-destructive">
-                ETL rejected publication: {active.etl.error_code} (expected{" "}
-                {active.etl.expected_events}, received{" "}
-                {active.etl.actual_events})
-              </p>
-            )}
-
-            {active.etl.output_key && (
-              <div className="mt-3 rounded-md border bg-muted/40 p-3 font-mono text-[11px]">
-                <p className="truncate">Object key: {active.etl.output_key}</p>
-                <p className="mt-1 truncate text-muted-foreground">
-                  SHA-256: {active.etl.dataset_digest}
-                </p>
+          <div className="min-w-0 space-y-4">
+            <div className="min-w-0 rounded-lg border bg-card p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-[#f0f5ff] text-[#335c9c]">
+                    <Workflow size={18} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="text-sm font-semibold">
+                      ETL lifecycle & dataset publication
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      States: {simulation.stream_config.etl_states.join(" → ")}
+                    </p>
+                  </div>
+                </div>
+                <StatusPill status={simulation.etl.state} />
               </div>
-            )}
 
-            {active.etl.rows.length > 0 && (
-              <div className="mt-4 overflow-x-auto">
+              <div className="mt-4 flex flex-wrap gap-2">
+                {simulation.etl.history.map((step, index) => (
+                  <span
+                    key={`${step}-${index}`}
+                    className="rounded-md border bg-muted/50 px-2.5 py-1 text-xs font-medium"
+                  >
+                    {step}
+                  </span>
+                ))}
+              </div>
+
+              {simulation.etl.error_code && (
+                <p className="mt-3 rounded-md bg-[#fff1ed] px-3 py-2 text-xs text-destructive">
+                  ETL rejected publication: {simulation.etl.error_code}{" "}
+                  (expected {simulation.etl.expected_events}, received{" "}
+                  {simulation.etl.actual_events})
+                </p>
+              )}
+
+              {simulation.etl.output_key && (
+                <div className="mt-3 rounded-md border bg-muted/40 p-3 font-mono text-[11px]">
+                  <p className="truncate">
+                    Object key: {simulation.etl.output_key}
+                  </p>
+                  <p className="mt-1 truncate text-muted-foreground">
+                    SHA-256: {simulation.etl.dataset_digest}
+                  </p>
+                </div>
+              )}
+
+              {simulation.etl.rows.length > 0 && (
+                <div className="mt-4 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b text-muted-foreground">
+                        <th className="py-2 pr-3 font-medium">Source</th>
+                        <th className="py-2 pr-3 font-medium">Content</th>
+                        <th className="py-2 pr-3 font-medium">Format</th>
+                        <th className="py-2 pr-3 font-medium">Play</th>
+                        <th className="py-2 pr-3 font-medium">Pause</th>
+                        <th className="py-2 font-medium">Complete</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {simulation.etl.rows.slice(0, 6).map((row) => (
+                        <tr
+                          key={`${row.source_id}-${row.content_id}-${row.event_date}`}
+                          className="border-b last:border-0"
+                        >
+                          <td className="py-2 pr-3 font-mono text-[11px]">
+                            {row.source_id}
+                          </td>
+                          <td className="py-2 pr-3 font-mono text-[11px]">
+                            {row.content_id}
+                          </td>
+                          <td className="py-2 pr-3">
+                            {titleCase(row.media_format)}
+                          </td>
+                          <td className="py-2 pr-3">{row.play}</td>
+                          <td className="py-2 pr-3">{row.pause}</td>
+                          <td className="py-2">{row.complete}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <div className="min-w-0 rounded-lg border bg-card p-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-9 items-center justify-center rounded-lg bg-[#fff8ed] text-[#8a5a12]">
+                    <Database size={18} aria-hidden="true" />
+                  </span>
+                  <div>
+                    <h2 className="text-sm font-semibold">
+                      Synthetic audience stream & DLQ
+                    </h2>
+                    <p className="text-xs text-muted-foreground">
+                      Processed {simulation.processed_count} · Duplicates
+                      skipped {simulation.duplicate_skipped_count} · DLQ
+                      rejected {simulation.dlq_rejected_count}
+                    </p>
+                  </div>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  Completeness{" "}
+                  {formatPercent(simulation.snapshot.completeness ?? 0)}
+                </span>
+              </div>
+
+              {simulation.dlq_reasons.length > 0 && (
+                <div className="mt-3 space-y-1">
+                  {simulation.dlq_reasons.map((reason) => (
+                    <p
+                      key={reason}
+                      className="flex items-center gap-2 rounded-md bg-[#fff8ed] px-3 py-2 text-xs text-[#8a5a12]"
+                    >
+                      <ShieldAlert size={14} aria-hidden="true" />
+                      {reason}
+                    </p>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left text-xs">
                   <thead>
                     <tr className="border-b text-muted-foreground">
+                      <th className="py-2 pr-3 font-medium">Event ID</th>
                       <th className="py-2 pr-3 font-medium">Source</th>
                       <th className="py-2 pr-3 font-medium">Content</th>
-                      <th className="py-2 pr-3 font-medium">Format</th>
-                      <th className="py-2 pr-3 font-medium">Play</th>
-                      <th className="py-2 pr-3 font-medium">Pause</th>
-                      <th className="py-2 font-medium">Complete</th>
+                      <th className="py-2 pr-3 font-medium">Type</th>
+                      <th className="py-2 font-medium">Schema</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {active.etl.rows.slice(0, 6).map((row) => (
+                    {simulation.events.slice(0, 5).map((event) => (
                       <tr
-                        key={`${row.source_id}-${row.content_id}-${row.event_date}`}
+                        key={event.event_id}
                         className="border-b last:border-0"
                       >
                         <td className="py-2 pr-3 font-mono text-[11px]">
-                          {row.source_id}
+                          {event.event_id.slice(0, 8)}…
                         </td>
                         <td className="py-2 pr-3 font-mono text-[11px]">
-                          {row.content_id}
+                          {event.source_id}
                         </td>
-                        <td className="py-2 pr-3">
-                          {titleCase(row.media_format)}
+                        <td className="py-2 pr-3 font-mono text-[11px]">
+                          {event.content_id}
                         </td>
-                        <td className="py-2 pr-3">{row.play}</td>
-                        <td className="py-2 pr-3">{row.pause}</td>
-                        <td className="py-2">{row.complete}</td>
+                        <td className="py-2 pr-3">{event.event_type}</td>
+                        <td className="py-2">v{event.schema_version}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            )}
-          </div>
-
-          <div className="min-w-0 rounded-lg border bg-card p-5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="flex size-9 items-center justify-center rounded-lg bg-[#fff8ed] text-[#8a5a12]">
-                  <Database size={18} aria-hidden="true" />
-                </span>
-                <div>
-                  <h2 className="text-sm font-semibold">
-                    Synthetic audience stream & DLQ
-                  </h2>
-                  <p className="text-xs text-muted-foreground">
-                    Processed {active.processed_count} · Duplicates skipped{" "}
-                    {active.duplicate_skipped_count} · DLQ rejected{" "}
-                    {active.dlq_rejected_count}
-                  </p>
-                </div>
-              </div>
-              <span className="text-xs text-muted-foreground">
-                Completeness {formatPercent(active.snapshot.completeness ?? 0)}
-              </span>
-            </div>
-
-            {active.dlq_reasons.length > 0 && (
-              <div className="mt-3 space-y-1">
-                {active.dlq_reasons.map((reason) => (
-                  <p
-                    key={reason}
-                    className="flex items-center gap-2 rounded-md bg-[#fff8ed] px-3 py-2 text-xs text-[#8a5a12]"
-                  >
-                    <ShieldAlert size={14} aria-hidden="true" />
-                    {reason}
-                  </p>
-                ))}
-              </div>
-            )}
-
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b text-muted-foreground">
-                    <th className="py-2 pr-3 font-medium">Event ID</th>
-                    <th className="py-2 pr-3 font-medium">Source</th>
-                    <th className="py-2 pr-3 font-medium">Content</th>
-                    <th className="py-2 pr-3 font-medium">Type</th>
-                    <th className="py-2 font-medium">Schema</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {active.events.slice(0, 5).map((event) => (
-                    <tr key={event.event_id} className="border-b last:border-0">
-                      <td className="py-2 pr-3 font-mono text-[11px]">
-                        {event.event_id.slice(0, 8)}…
-                      </td>
-                      <td className="py-2 pr-3 font-mono text-[11px]">
-                        {event.source_id}
-                      </td>
-                      <td className="py-2 pr-3 font-mono text-[11px]">
-                        {event.content_id}
-                      </td>
-                      <td className="py-2 pr-3">{event.event_type}</td>
-                      <td className="py-2">v{event.schema_version}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

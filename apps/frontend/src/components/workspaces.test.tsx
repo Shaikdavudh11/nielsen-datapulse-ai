@@ -134,14 +134,24 @@ describe("platform module workspaces", () => {
     await waitFor(() =>
       expect(screen.getByText("Pipelines & data quality")).toBeInTheDocument(),
     );
+    expect(
+      screen.queryByText("8 deterministic reliability rules"),
+    ).not.toBeInTheDocument();
+
     await user.click(
       screen.getByRole("button", { name: /All 8 failure rules/i }),
     );
+    expect(clientMocks.simulatePipeline).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: /Run simulation/i }));
     await waitFor(() =>
       expect(clientMocks.simulatePipeline).toHaveBeenCalledWith(
         expect.objectContaining({ preset: "all_eight_failures" }),
       ),
     );
+    expect(
+      screen.getByText("8 deterministic reliability rules"),
+    ).toBeInTheDocument();
   });
 
   it("renders investigations workspace and runs DataOps Orchestrator", async () => {

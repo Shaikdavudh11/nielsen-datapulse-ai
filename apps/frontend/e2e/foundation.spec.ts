@@ -99,6 +99,10 @@ test("navigates across all platform module pages without runtime errors", async 
   await allEightButton.scrollIntoViewIfNeeded();
   await allEightButton.click();
   await expect(
+    page.getByText("Ready to simulate: All 8 failure rules"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Run simulation/i }).click();
+  await expect(
     page.getByText(/ETL rejected publication: incomplete_input/i),
   ).toBeVisible();
 
