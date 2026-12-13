@@ -1438,6 +1438,45 @@ export interface components {
              */
             state: "pending" | "running" | "completed" | "failed" | "retrying";
         };
+        /** LiveStackStats */
+        LiveStackStats: {
+            /** Completed Job Count */
+            completed_job_count: number;
+            /** Consumer Configured */
+            consumer_configured: boolean;
+            /** Consumer Group Count */
+            consumer_group_count: number;
+            /** Consumer Status */
+            consumer_status: string;
+            /** Database Configured */
+            database_configured: boolean;
+            /** Database Ready */
+            database_ready: boolean;
+            /** Etl Job Count */
+            etl_job_count: number;
+            /** Failed Job Count */
+            failed_job_count: number;
+            /** Object Count */
+            object_count: number;
+            /** Object Store Configured */
+            object_store_configured: boolean;
+            /** Object Store Ready */
+            object_store_ready: boolean;
+            /** Receipt Count */
+            receipt_count: number;
+            /**
+             * Sample Object Keys
+             * @default []
+             */
+            sample_object_keys: string[];
+            /**
+             * Stack Mode
+             * @enum {string}
+             */
+            stack_mode: "live_local_stack" | "standalone_demo";
+            /** Stored Receipt Count */
+            stored_receipt_count: number;
+        };
         /** MarkdownExportResponse */
         MarkdownExportResponse: {
             /** Content */
@@ -1626,7 +1665,7 @@ export interface components {
              * Format: date-time
              */
             generated_at: string;
-            runtime: components["schemas"]["RuntimeDependencyStatus"];
+            runtime: components["schemas"]["LiveStackStats"];
             /**
              * Source
              * @default demo
@@ -2352,17 +2391,6 @@ export interface components {
             /** Value */
             value: number | null;
         };
-        /** RuntimeDependencyStatus */
-        RuntimeDependencyStatus: {
-            /** Consumer Configured */
-            consumer_configured: boolean;
-            /** Consumer Status */
-            consumer_status: string;
-            /** Database Configured */
-            database_configured: boolean;
-            /** Database Ready */
-            database_ready: boolean;
-        };
         /** ScenarioExpectation */
         ScenarioExpectation: {
             /** Expected Impacts */
@@ -2495,6 +2523,7 @@ export interface components {
             environment: string;
             /** Kafka Group */
             kafka_group: string;
+            live_stack: components["schemas"]["LiveStackStats"];
             /** Metrics Enabled */
             metrics_enabled: boolean;
             /** Otlp Configured */

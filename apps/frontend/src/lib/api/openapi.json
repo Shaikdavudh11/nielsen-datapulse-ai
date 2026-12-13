@@ -2210,6 +2210,97 @@
         "title": "JobEvidence",
         "type": "object"
       },
+      "LiveStackStats": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_job_count": {
+            "title": "Completed Job Count",
+            "type": "integer"
+          },
+          "consumer_configured": {
+            "title": "Consumer Configured",
+            "type": "boolean"
+          },
+          "consumer_group_count": {
+            "title": "Consumer Group Count",
+            "type": "integer"
+          },
+          "consumer_status": {
+            "title": "Consumer Status",
+            "type": "string"
+          },
+          "database_configured": {
+            "title": "Database Configured",
+            "type": "boolean"
+          },
+          "database_ready": {
+            "title": "Database Ready",
+            "type": "boolean"
+          },
+          "etl_job_count": {
+            "title": "Etl Job Count",
+            "type": "integer"
+          },
+          "failed_job_count": {
+            "title": "Failed Job Count",
+            "type": "integer"
+          },
+          "object_count": {
+            "title": "Object Count",
+            "type": "integer"
+          },
+          "object_store_configured": {
+            "title": "Object Store Configured",
+            "type": "boolean"
+          },
+          "object_store_ready": {
+            "title": "Object Store Ready",
+            "type": "boolean"
+          },
+          "receipt_count": {
+            "title": "Receipt Count",
+            "type": "integer"
+          },
+          "sample_object_keys": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Sample Object Keys",
+            "type": "array"
+          },
+          "stack_mode": {
+            "enum": [
+              "live_local_stack",
+              "standalone_demo"
+            ],
+            "title": "Stack Mode",
+            "type": "string"
+          },
+          "stored_receipt_count": {
+            "title": "Stored Receipt Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stack_mode",
+          "database_configured",
+          "database_ready",
+          "consumer_configured",
+          "consumer_status",
+          "object_store_configured",
+          "object_store_ready",
+          "receipt_count",
+          "stored_receipt_count",
+          "etl_job_count",
+          "completed_job_count",
+          "failed_job_count",
+          "consumer_group_count",
+          "object_count"
+        ],
+        "title": "LiveStackStats",
+        "type": "object"
+      },
       "MarkdownExportResponse": {
         "additionalProperties": false,
         "properties": {
@@ -2640,7 +2731,7 @@
             "type": "string"
           },
           "runtime": {
-            "$ref": "#/components/schemas/RuntimeDependencyStatus"
+            "$ref": "#/components/schemas/LiveStackStats"
           },
           "source": {
             "const": "demo",
@@ -4438,35 +4529,6 @@
         "title": "RuleResult",
         "type": "object"
       },
-      "RuntimeDependencyStatus": {
-        "additionalProperties": false,
-        "properties": {
-          "consumer_configured": {
-            "title": "Consumer Configured",
-            "type": "boolean"
-          },
-          "consumer_status": {
-            "title": "Consumer Status",
-            "type": "string"
-          },
-          "database_configured": {
-            "title": "Database Configured",
-            "type": "boolean"
-          },
-          "database_ready": {
-            "title": "Database Ready",
-            "type": "boolean"
-          }
-        },
-        "required": [
-          "database_configured",
-          "database_ready",
-          "consumer_configured",
-          "consumer_status"
-        ],
-        "title": "RuntimeDependencyStatus",
-        "type": "object"
-      },
       "ScenarioExpectation": {
         "additionalProperties": false,
         "properties": {
@@ -4873,6 +4935,9 @@
             "title": "Kafka Group",
             "type": "string"
           },
+          "live_stack": {
+            "$ref": "#/components/schemas/LiveStackStats"
+          },
           "metrics_enabled": {
             "title": "Metrics Enabled",
             "type": "boolean"
@@ -4906,7 +4971,8 @@
           "otlp_configured",
           "kafka_group",
           "cors_origins",
-          "probes"
+          "probes",
+          "live_stack"
         ],
         "title": "SystemPostureResponse",
         "type": "object"

@@ -8,7 +8,13 @@ from uuid import UUID
 from fastapi import APIRouter, Request, Response
 from pydantic import AwareDatetime, Field
 
-from datapulse.api.v1.platform_common import DEMO_GROUP, DEMO_JOB_ID, StrictModel, build_snapshot
+from datapulse.api.v1.platform_common import (
+    DEMO_GROUP,
+    DEMO_JOB_ID,
+    StrictModel,
+    build_snapshot,
+    collect_runtime_stats,
+)
 from datapulse.core.reliability_config import ReliabilityPolicy
 from datapulse.modules.simulation.public import generate_events
 from datapulse.modules.telemetry.public import (
@@ -18,6 +24,7 @@ from datapulse.modules.telemetry.public import (
     DatasetRequest,
     EventRef,
     InputInvalid,
+    LiveStackStats,
     ProcessedEvent,
     ReliabilitySnapshot,
     RuleResult,
@@ -97,43 +104,11 @@ class PipelineSimulationResponse(StrictModel):
     open_incident_rules: tuple[str, ...]
 
 
-class RuntimeDependencyStatus(StrictModel):
-    database_configured: bool
-    database_ready: bool
-    consumer_configured: bool
-    consumer_status: str
-
-
 class PipelinesWorkspaceResponse(StrictModel):
     generated_at: AwareDatetime
     source: Literal["demo"] = "demo"
-    runtime: RuntimeDependencyStatus
+    runtime: LiveStackStats
     baseline: PipelineSimulationResponse
-
-
-def _runtime_status(request: Request) -> RuntimeDependencyStatus:
-    database = getattr(request.app.state, "database", None)
-    db_ready = False
-    if database is not None:
-        try:
-            database.check()
-            db_ready = True
-        except Exception:
-            db_ready = False
-    consumer_query = getattr(request.app.state, "consumer_health", None)
-    consumer_status = "not_configured"
-    if consumer_query is not None:
-        try:
-            health = consumer_query()
-            consumer_status = str(health.status)
-        except Exception:
-            consumer_status = "unavailable"
-    return RuntimeDependencyStatus(
-        database_configured=database is not None,
-        database_ready=db_ready,
-        consumer_configured=consumer_query is not None,
-        consumer_status=consumer_status,
-    )
 
 
 def _snapshot_for_preset(
@@ -372,7 +347,7 @@ async def get_platform_pipelines(
     baseline = _run_simulation(PipelineSimulationRequest(preset="degraded_baseline"), now)
     return PipelinesWorkspaceResponse(
         generated_at=now,
-        runtime=_runtime_status(request),
+        runtime=collect_runtime_stats(request),
         baseline=baseline,
     )
 

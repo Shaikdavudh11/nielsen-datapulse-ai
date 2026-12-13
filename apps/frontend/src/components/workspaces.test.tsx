@@ -120,10 +120,21 @@ describe("platform module workspaces", () => {
         generated_at: new Date().toISOString(),
         source: "demo",
         runtime: {
+          stack_mode: "standalone_demo",
           database_configured: false,
           database_ready: false,
           consumer_configured: false,
           consumer_status: "not_configured",
+          object_store_configured: false,
+          object_store_ready: false,
+          receipt_count: 0,
+          stored_receipt_count: 0,
+          etl_job_count: 0,
+          completed_job_count: 0,
+          failed_job_count: 0,
+          consumer_group_count: 0,
+          object_count: 0,
+          sample_object_keys: [],
         },
         baseline: baselinePipeline,
       },
@@ -694,7 +705,29 @@ describe("platform module workspaces", () => {
         probes: [
           { name: "application", status: "ok", detail: "Ready" },
           { name: "database", status: "not_configured", detail: "Not set" },
+          {
+            name: "object_storage",
+            status: "ok",
+            detail: "MinIO bucket datapulse-processed: 2 object(s) indexed.",
+          },
         ],
+        live_stack: {
+          stack_mode: "live_local_stack",
+          database_configured: true,
+          database_ready: true,
+          consumer_configured: true,
+          consumer_status: "ok",
+          object_store_configured: true,
+          object_store_ready: true,
+          receipt_count: 20,
+          stored_receipt_count: 20,
+          etl_job_count: 1,
+          completed_job_count: 1,
+          failed_job_count: 0,
+          consumer_group_count: 1,
+          object_count: 21,
+          sample_object_keys: ["processed/datasets/demo/abc.json"],
+        },
       },
     });
 
@@ -725,6 +758,8 @@ describe("platform module workspaces", () => {
         screen.getByText("Modular monolith runtime probes"),
       ).toBeInTheDocument(),
     );
+    expect(screen.getByText("Live Local Stack")).toBeInTheDocument();
+    expect(screen.getByText(/MinIO objects 21/i)).toBeInTheDocument();
   });
 
   it("renders incident workbench and triggers role-gated incident creation", async () => {

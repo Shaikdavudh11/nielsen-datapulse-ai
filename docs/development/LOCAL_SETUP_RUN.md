@@ -117,10 +117,13 @@ Open:
 http://127.0.0.1:3000
 ```
 
-The dashboard surfaces the full platform workspace across `/`, `/pipelines`,
-`/investigations`, `/recovery`, `/reports`, `/evaluations`, `/platform`, and
-`/system`, combining runtime probes with deterministic local simulations and
-explicitly disclosed simulated FinOps estimates.
+The dashboard surfaces the full platform workspace across `/`, `/workbench`,
+`/pipelines`, `/investigations`, `/recovery`, `/reports`, `/evaluations`,
+`/platform`, and `/system`, combining runtime live-stack probes
+(`Live Local Stack` vs `Standalone Demo` badges with PostgreSQL receipt, ETL
+job, and MinIO object counts) with deterministic local simulations, real-time
+SSE telemetry charts, interactive blast-radius triage, bounded MCP prompt-injection
+testing, and explicitly disclosed simulated FinOps estimates.
 
 ## Run Reliability Evaluation
 

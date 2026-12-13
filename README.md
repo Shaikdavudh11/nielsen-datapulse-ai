@@ -178,6 +178,21 @@ Modules communicate through public contracts and services. Cross-module ORM acce
 direct writes into another module's tables, and separate business services are
 intentionally avoided.
 
+## Operator Workspace Screenshots
+
+Verified headless Chromium captures across desktop (`1440x1000`) and mobile (`390x844`) viewports rendered against the live FastAPI modular monolith:
+
+| Workspace | View |
+| --- | --- |
+| Overview & Capabilities (`/`) | ![Overview desktop workspace](docs/assets/overview-desktop.png) |
+| Closed-Loop Incident Workbench & RBAC (`/workbench`) | ![Incident workbench desktop](docs/assets/workbench-desktop.png) |
+| Streaming, ETL & Deterministic Reliability (`/pipelines`) | ![Pipelines desktop](docs/assets/pipelines-desktop.png) |
+| Interactive Topology, RCA & 5-Stage Triage (`/investigations`) | ![Investigations desktop](docs/assets/investigations-desktop.png) |
+| Recovery Guardrails & Policy Matrix (`/recovery`) | ![Recovery desktop](docs/assets/recovery-desktop.png) |
+| FinOps & Exportable Reports (`/reports`) | ![Reports desktop](docs/assets/reports-desktop.png) |
+| Repeatable Failure Evaluations (`/evaluations`) | ![Evaluations desktop](docs/assets/evaluations-desktop.png) |
+| Mobile Responsive Layout (`390x844`) | ![Overview mobile workspace](docs/assets/overview-mobile.png) |
+
 ## Repository Layout
 
 ```text
@@ -230,6 +245,10 @@ nielsen-datapulse-ai/
 | [Security Hardening](docs/development/SECURITY_HARDENING.md) | Security controls and validation commands |
 | [Local Kubernetes](docs/development/LOCAL_KUBERNETES.md) | Staged Kubernetes and observability exercise |
 | [Terraform And CI/CD](docs/development/TERRAFORM_CICD.md) | AWS blueprint and PR validation |
+| [Incident Workbench & RBAC](docs/development/INCIDENT_WORKBENCH.md) | Stateful closed-loop workbench and dual-actor separation |
+| [Interactive Topology & Triage](docs/development/INTERACTIVE_TOPOLOGY.md) | Clickable blast-radius graph and 5-stage triage runner |
+| [Live Telemetry & OpenTelemetry](docs/development/LIVE_TELEMETRY.md) | Bounded SSE stream, SVG trend charts, and trace inspector |
+| [Bounded MCP Server & AI Safety](docs/development/MCP_AND_AI_SAFETY.md) | JSON-RPC 2.0 MCP tool server and prompt-injection red-team sandbox |
 | [Final Project Report](docs/FINAL_PROJECT_REPORT.md) | Release-readiness report and known limitations |
 | [System Architecture](specs/architecture/SYSTEM_ARCHITECTURE.md) | Architecture decisions and runtime design |
 | [Modular Monolith ADR](docs/decisions/ADR-0001-modular-monolith.md) | Rationale for avoiding microservices |

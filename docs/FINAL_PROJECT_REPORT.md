@@ -138,24 +138,36 @@ Hosted authentication/RBAC and live restore drills remain release gates.
 - Terraform has been validated but not applied.
 - Public release publication is pending explicit push/release approval.
 - Failure evaluation is synthetic and deterministic.
-- Screenshots are not included in this repository snapshot.
+- Live runtime probes distinguish connected local PostgreSQL + MinIO + Redpanda (`Live Local Stack`) from `Standalone Demo` mode cleanly.
 - No production SLA, load test or AWS billing claim is made.
 
 ## 13. Future Improvements
 
 - hosted OIDC authentication and RBAC
-- richer incident and remediation UI
 - live restore drills in an approved environment
 - production image signing and registry promotion
 - release tagging and GitHub release publication after push approval
-- expanded frontend coverage for operational workflows
 - optional live model evaluation with provider governance
 
 ## 14. Screenshots And Architecture Diagrams
 
 Architecture diagrams are included as Mermaid diagrams in this report and in
-architecture specifications. Screenshots were not captured during this
-documentation pass; adding them should be a separate UI verification artifact.
+architecture specifications. Verified Playwright Chromium screenshots of the
+running Next.js + FastAPI operator workspace are stored under `docs/assets/`:
+
+- `docs/assets/overview-desktop.png` and `docs/assets/overview-mobile.png`
+- `docs/assets/workbench-desktop.png`
+- `docs/assets/pipelines-desktop.png`
+- `docs/assets/investigations-desktop.png`
+- `docs/assets/recovery-desktop.png`
+- `docs/assets/reports-desktop.png`
+- `docs/assets/evaluations-desktop.png`
+- `docs/assets/system-desktop.png`
+
+![Overview desktop workspace](assets/overview-desktop.png)
+![Incident workbench desktop](assets/workbench-desktop.png)
+![Pipelines and live telemetry desktop](assets/pipelines-desktop.png)
+![Investigations and topology desktop](assets/investigations-desktop.png)
 
 ## Final Validation Record
 

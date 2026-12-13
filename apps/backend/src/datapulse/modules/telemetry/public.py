@@ -23,6 +23,7 @@ from datapulse.modules.telemetry.investigation import JobEvidence, job_evidence
 from datapulse.modules.telemetry.reliability import ReliabilitySnapshot, RuleResult, evaluate
 from datapulse.modules.telemetry.reliability_source import DatasetReader, collect_snapshot
 from datapulse.modules.telemetry.service import RecordProcessor
+from datapulse.modules.telemetry.stack_stats import LiveStackStats, collect_live_stack_stats
 
 __all__ = [
     "AudienceEvent",
@@ -31,6 +32,7 @@ __all__ = [
     "DatasetRequest",
     "EventRef",
     "InputInvalid",
+    "LiveStackStats",
     "ProcessedEvent",
     "RecordProcessor",
     "ReliabilitySnapshot",
@@ -38,6 +40,7 @@ __all__ = [
     "TOPIC",
     "dataset_key",
     "evaluate",
+    "collect_live_stack_stats",
     "collect_snapshot",
     "DatasetReader",
     "JobEvidence",

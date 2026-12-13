@@ -46,3 +46,17 @@ class ObjectStore:
         finally:
             response.close()
             response.release_conn()
+
+    def probe_objects(
+        self, *, limit: int = 5, max_count: int = 1000
+    ) -> tuple[int, tuple[str, ...]]:
+        """Return bounded object count and sample keys without downloading payloads."""
+        keys: list[str] = []
+        count = 0
+        for obj in self.client.list_objects(self.bucket, recursive=True):
+            count += 1
+            if obj.object_name and len(keys) < limit:
+                keys.append(obj.object_name)
+            if count >= max_count:
+                break
+        return count, tuple(keys)

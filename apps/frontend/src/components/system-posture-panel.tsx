@@ -41,14 +41,20 @@ export function SystemPosturePanel() {
           <span className="flex size-10 items-center justify-center rounded-lg bg-[#edf7f2] text-primary">
             <ServerCog size={20} aria-hidden="true" />
           </span>
-          <div>
-            <h2 className="text-sm font-semibold">
-              Modular monolith runtime probes
-            </h2>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-sm font-semibold">
+                Modular monolith runtime probes
+              </h2>
+              <StatusPill status={system.live_stack.stack_mode} />
+            </div>
             <p className="mt-1 text-xs text-muted-foreground">
               Kafka group {system.kafka_group} · Metrics{" "}
               {system.metrics_enabled ? "enabled" : "disabled"} · OTLP logs{" "}
-              {system.otlp_configured ? "configured" : "not configured"}
+              {system.otlp_configured ? "configured" : "not configured"} ·
+              Receipts {system.live_stack.receipt_count} · ETL jobs{" "}
+              {system.live_stack.etl_job_count} · MinIO objects{" "}
+              {system.live_stack.object_count}
             </p>
           </div>
         </div>

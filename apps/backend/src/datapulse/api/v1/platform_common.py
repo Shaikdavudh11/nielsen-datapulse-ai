@@ -4,8 +4,10 @@ from datetime import datetime, timedelta
 from typing import Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
+from fastapi import Request
 from pydantic import BaseModel, ConfigDict
 
+from datapulse.adapters.objects import ObjectStore
 from datapulse.core.investigation_config import InvestigationConfig
 from datapulse.core.root_cause_config import RootCausePolicy
 from datapulse.modules.catalog.public import default_graph
@@ -36,10 +38,12 @@ from datapulse.modules.reporting.public import (
 from datapulse.modules.telemetry.public import (
     KINDS,
     Coverage,
+    LiveStackStats,
     ReliabilitySnapshot,
     RuleResult,
     Signal,
     SignalBundle,
+    collect_live_stack_stats,
 )
 
 DEMO_GROUP = "platform-demo"
@@ -422,3 +426,29 @@ def build_all_reports(
         service.cost_optimization_report(simulated_cost_snapshot(now)),
     ]
     return service.bundle(documents)
+
+
+def collect_runtime_stats(request: Request) -> LiveStackStats:
+    """Safely collect live database, consumer, and object-storage status from app state."""
+    database = getattr(request.app.state, "database", None)
+    consumer_query = getattr(request.app.state, "consumer_health", None)
+    settings = getattr(request.app.state, "settings", None)
+    injected_store = getattr(request.app.state, "object_store", None)
+    object_configured = injected_store is not None or bool(
+        settings is not None
+        and settings.object_endpoint
+        and settings.object_access_key
+        and settings.object_secret_key
+    )
+    object_store = injected_store
+    if object_store is None and object_configured and settings is not None:
+        try:
+            object_store = ObjectStore(settings)
+        except Exception:
+            object_store = None
+    return collect_live_stack_stats(
+        database,
+        consumer_health=consumer_query,
+        object_store=object_store,
+        object_store_configured=object_configured,
+    )

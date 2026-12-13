@@ -45,6 +45,7 @@ const GREEN_STATUSES = new Set([
   "healthy",
   "verified",
   "completed",
+  "live_local_stack",
   "ok",
 ]);
 const AMBER_STATUSES = new Set([

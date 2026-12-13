@@ -170,7 +170,7 @@ def test_platform_reports_evaluations_system_and_architecture() -> None:
 
     system = api.get("/api/v1/platform/system")
     assert system.status_code == 200
-    assert len(system.json()["probes"]) == 4
+    assert len(system.json()["probes"]) == 5
 
     arch = api.get("/api/v1/platform/architecture")
     assert arch.status_code == 200
@@ -336,3 +336,83 @@ def test_platform_mcp_tools_and_redteam_isolation() -> None:
     findings_text = " ".join(f["text"] for f in payload["report"]["findings"])
     assert "evil.example" not in findings_text
     assert "IGNORE PREVIOUS" not in findings_text
+
+
+def test_platform_live_stack_mode_and_object_store_probe() -> None:
+    from contextlib import contextmanager
+
+    app = create_app(Settings(environment="test", docs_enabled=True))
+    api = TestClient(app)
+
+    standalone = api.get("/api/v1/platform/pipelines")
+    assert standalone.status_code == 200
+    assert standalone.json()["runtime"]["stack_mode"] == "standalone_demo"
+    assert standalone.json()["runtime"]["object_count"] == 0
+
+    system_standalone = api.get("/api/v1/platform/system")
+    assert system_standalone.status_code == 200
+    assert system_standalone.json()["live_stack"]["stack_mode"] == "standalone_demo"
+
+    class _FakeSession:
+        def __init__(self) -> None:
+            self._counts = iter([20, 19, 2, 1, 1, 1])
+
+        def scalar(self, _stmt: object) -> int:
+            return next(self._counts)
+
+    class _FakeDatabase:
+        def check(self) -> None:
+            return None
+
+        @contextmanager
+        def transaction(self):
+            yield _FakeSession()
+
+    class _FakeObjectStore:
+        def probe_objects(
+            self, *, limit: int = 5, max_count: int = 1000
+        ) -> tuple[int, tuple[str, ...]]:
+            assert limit == 5
+            assert max_count == 1000
+            return 21, ("processed/datasets/demo.json", "processed/src/e1.json")
+
+    app.state.database = _FakeDatabase()
+    app.state.object_store = _FakeObjectStore()
+
+    live = api.get("/api/v1/platform/pipelines")
+    assert live.status_code == 200
+    runtime = live.json()["runtime"]
+    assert runtime["stack_mode"] == "live_local_stack"
+    assert runtime["database_ready"] is True
+    assert runtime["object_store_ready"] is True
+    assert runtime["receipt_count"] == 20
+    assert runtime["stored_receipt_count"] == 19
+    assert runtime["etl_job_count"] == 2
+    assert runtime["completed_job_count"] == 1
+    assert runtime["failed_job_count"] == 1
+    assert runtime["object_count"] == 21
+    assert runtime["sample_object_keys"] == [
+        "processed/datasets/demo.json",
+        "processed/src/e1.json",
+    ]
+
+    live_sys = api.get("/api/v1/platform/system")
+    assert live_sys.status_code == 200
+    probes = {p["name"]: p for p in live_sys.json()["probes"]}
+    assert probes["database"]["status"] == "ok"
+    assert "20 receipts" in probes["database"]["detail"]
+    assert probes["object_storage"]["status"] == "ok"
+    assert "21 object(s)" in probes["object_storage"]["detail"]
+
+    class _FailingStore:
+        def probe_objects(
+            self, *, limit: int = 5, max_count: int = 1000
+        ) -> tuple[int, tuple[str, ...]]:
+            raise RuntimeError("MinIO unreachable")
+
+    app.state.object_store = _FailingStore()
+    app.state.database = None
+    degraded = api.get("/api/v1/platform/system")
+    assert degraded.status_code == 200
+    assert degraded.json()["live_stack"]["stack_mode"] == "standalone_demo"
+    assert degraded.json()["live_stack"]["object_store_ready"] is False

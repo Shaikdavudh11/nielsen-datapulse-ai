@@ -5,6 +5,11 @@ Conventional Commits; see Git history for exact commits.
 
 ## Unreleased
 
+- Added stateful closed-loop incident workbench (`/workbench`) with role switching (`viewer`, `operator`, `approver`), dual-actor self-approval protection, and append-only audit persistence.
+- Added interactive SVG dependency blast-radius topology map and 5-stage end-to-end auto-triage runner on `/investigations`.
+- Added bounded Server-Sent Events (`/api/v1/platform/telemetry/stream`), SVG live telemetry charts, and OpenTelemetry trace-correlated inspector on `/pipelines`.
+- Added read-only JSON-RPC 2.0 MCP tool server (`python -m datapulse.mcp_cli`) and interactive prompt-injection red-team sandbox.
+- Added live PostgreSQL/MinIO stack introspection (`Live Local Stack` vs `Standalone Demo` badges) and verified desktop/mobile Playwright screenshots in `docs/assets/`.
 - Added release-readiness documentation, root contribution/security files,
   documentation indexes and final project report.
 - Updated the frontend production build script to use the verified webpack build

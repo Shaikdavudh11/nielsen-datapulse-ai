@@ -165,11 +165,51 @@ export function PipelinesWorkspace() {
           }
         />
         <MetricTile
-          label="Runtime PostgreSQL / Consumer"
-          value={runtime.database_ready ? "Connected" : "Standalone demo"}
-          detail={`Consumer: ${titleCase(runtime.consumer_status)}`}
+          label="Stack runtime mode"
+          value={
+            runtime.stack_mode === "live_local_stack"
+              ? "Live Local Stack"
+              : "Standalone Demo"
+          }
+          detail={
+            runtime.stack_mode === "live_local_stack"
+              ? `Receipts ${runtime.receipt_count} · ETL ${runtime.etl_job_count} · MinIO ${runtime.object_count} · Consumer ${titleCase(runtime.consumer_status)}`
+              : `PostgreSQL/MinIO offline · Consumer: ${titleCase(runtime.consumer_status)}`
+          }
         />
       </section>
+
+      {runtime.stack_mode === "live_local_stack" ? (
+        <section className="rounded-lg border border-[#b8dacb] bg-[#edf7f2] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold text-primary">
+                Live Local Stack connected
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                PostgreSQL stored {runtime.stored_receipt_count}/
+                {runtime.receipt_count} receipts and{" "}
+                {runtime.completed_job_count}/{runtime.etl_job_count} completed
+                ETL jobs ({runtime.failed_job_count} failed); MinIO indexed{" "}
+                {runtime.object_count} object(s).
+              </p>
+            </div>
+            <StatusPill status={runtime.stack_mode} />
+          </div>
+          {runtime.sample_object_keys.length > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {runtime.sample_object_keys.map((key) => (
+                <span
+                  key={key}
+                  className="break-all rounded bg-white/80 px-2 py-0.5 font-mono text-[11px] text-primary"
+                >
+                  {key}
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <section className="rounded-lg border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">

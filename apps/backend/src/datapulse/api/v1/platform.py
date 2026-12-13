@@ -14,6 +14,7 @@ from datapulse.api.v1.platform_common import (
     build_analysis,
     build_remediation_scenarios,
     build_snapshot,
+    collect_runtime_stats,
 )
 from datapulse.core.config import Settings
 from datapulse.core.reliability_config import ReliabilityPolicy
@@ -31,7 +32,12 @@ from datapulse.modules.reporting.public import (
     analyse_costs,
     simulated_cost_snapshot,
 )
-from datapulse.modules.telemetry.public import ReliabilitySnapshot, RuleResult, evaluate
+from datapulse.modules.telemetry.public import (
+    LiveStackStats,
+    ReliabilitySnapshot,
+    RuleResult,
+    evaluate,
+)
 
 router = APIRouter(prefix="/platform", tags=["platform"])
 
@@ -128,6 +134,7 @@ class SystemPostureResponse(StrictModel):
     kafka_group: str
     cors_origins: tuple[str, ...]
     probes: tuple[SystemProbeView, ...]
+    live_stack: LiveStackStats
 
 
 class ArchitectureLayerItem(StrictModel):
@@ -246,26 +253,29 @@ async def get_platform_system(request: Request, response: Response) -> SystemPos
     response.headers["Cache-Control"] = "no-store"
     now = datetime.now(UTC)
     settings: Settings = request.app.state.settings
-    database = getattr(request.app.state, "database", None)
-    db_probe = SystemProbeView(
-        name="database",
-        status="not_configured",
-        detail="DATAPULSE_DATABASE_URL is not configured in this standalone session.",
-    )
-    if database is not None:
-        try:
-            database.check()
-            db_probe = SystemProbeView(
-                name="database",
-                status="ok",
-                detail="PostgreSQL connection and Alembic migration revision verified.",
-            )
-        except Exception:
-            db_probe = SystemProbeView(
-                name="database",
-                status="unavailable",
-                detail="Configured PostgreSQL database failed connectivity or revision check.",
-            )
+    stats = collect_runtime_stats(request)
+    if not stats.database_configured:
+        db_probe = SystemProbeView(
+            name="database",
+            status="not_configured",
+            detail="DATAPULSE_DATABASE_URL is not configured in this standalone session.",
+        )
+    elif stats.database_ready:
+        db_probe = SystemProbeView(
+            name="database",
+            status="ok",
+            detail=(
+                "PostgreSQL connection verified: "
+                f"{stats.receipt_count} receipts ({stats.stored_receipt_count} stored), "
+                f"{stats.etl_job_count} ETL jobs."
+            ),
+        )
+    else:
+        db_probe = SystemProbeView(
+            name="database",
+            status="unavailable",
+            detail="Configured PostgreSQL database failed connectivity or revision check.",
+        )
 
     consumer_query = getattr(request.app.state, "consumer_health", None)
     consumer_probe = SystemProbeView(
@@ -291,6 +301,30 @@ async def get_platform_system(request: Request, response: Response) -> SystemPos
                 detail="Consumer monitoring query failed.",
             )
 
+    if not stats.object_store_configured:
+        object_probe = SystemProbeView(
+            name="object_storage",
+            status="not_configured",
+            detail=(
+                "MinIO object storage credentials are not configured in this standalone session."
+            ),
+        )
+    elif stats.object_store_ready:
+        object_probe = SystemProbeView(
+            name="object_storage",
+            status="ok",
+            detail=(
+                f"MinIO bucket {settings.object_bucket}: "
+                f"{stats.object_count} object(s) indexed."
+            ),
+        )
+    else:
+        object_probe = SystemProbeView(
+            name="object_storage",
+            status="unavailable",
+            detail="Configured MinIO bucket probe failed.",
+        )
+
     probes = (
         SystemProbeView(
             name="application",
@@ -299,6 +333,7 @@ async def get_platform_system(request: Request, response: Response) -> SystemPos
         ),
         db_probe,
         consumer_probe,
+        object_probe,
         SystemProbeView(
             name="observability",
             status="ok" if settings.metrics_enabled else "not_configured",
@@ -319,6 +354,7 @@ async def get_platform_system(request: Request, response: Response) -> SystemPos
         kafka_group=settings.kafka_group,
         cors_origins=tuple(settings.cors_origins),
         probes=probes,
+        live_stack=stats,
     )
 
 
