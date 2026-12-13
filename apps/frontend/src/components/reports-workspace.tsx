@@ -1,43 +1,104 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileText, Gauge } from "lucide-react";
+import { Download, FileText, Gauge, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  LoadingWorkspace,
   MetricTile,
   StatusPill,
-  UnavailableWorkspace,
   WorkspaceHeader,
   downloadTextFile,
   titleCase,
 } from "@/components/platform-ui";
-import { usePlatformResource } from "@/hooks/use-platform-resource";
-import { fetchReportsDetail } from "@/lib/api/client";
+import {
+  ApiError,
+  fetchReportsDetail,
+  type PlatformReportsDetailResponse,
+} from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 export function ReportsWorkspace() {
-  const { state, refresh } = usePlatformResource(
-    fetchReportsDetail,
-    "The operational reports workspace could not be loaded.",
+  const [detail, setDetail] = useState<PlatformReportsDetailResponse | null>(
+    null,
   );
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
   const [showMarkdown, setShowMarkdown] = useState(false);
 
-  if (state.status === "loading") {
-    return <LoadingWorkspace label="Loading operational reports" />;
+  async function handleGenerate() {
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const response = await fetchReportsDetail();
+      setDetail(response.data);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof ApiError
+          ? error.message
+          : "The operational reports workspace could not be loaded.",
+      );
+    } finally {
+      setLoading(false);
+    }
   }
-  if (state.status === "unavailable") {
+
+  if (!detail) {
     return (
-      <UnavailableWorkspace
-        title="Operational reports unavailable"
-        error={state.error}
-        onRetry={() => void refresh()}
-      />
+      <div className="space-y-7">
+        <WorkspaceHeader
+          eyebrow="Operational Reporting & FinOps Intelligence"
+          title="Reports & cost optimization"
+          description="Click Generate reports & FinOps analysis to compile all eight operational report models and simulated FinOps resource findings."
+          onRefresh={() => {
+            setDetail(null);
+            setErrorMsg(null);
+          }}
+          actions={
+            <Button disabled={loading} onClick={() => void handleGenerate()}>
+              <Play size={14} />
+              {loading
+                ? "Generating reports…"
+                : "Generate reports & FinOps analysis"}
+            </Button>
+          }
+        />
+
+        {errorMsg && (
+          <p className="rounded-lg border border-[#f3c6bd] bg-[#fff1ed] px-4 py-3 text-xs text-destructive">
+            {errorMsg}
+          </p>
+        )}
+
+        <section className="rounded-xl border border-dashed bg-card p-8 text-center">
+          <FileText
+            size={24}
+            className="mx-auto text-primary"
+            aria-hidden="true"
+          />
+          <h2 className="mt-3 text-sm font-semibold">
+            Reports & FinOps workspace is ready
+          </h2>
+          <p className="mx-auto mt-1 max-w-xl text-xs text-muted-foreground">
+            Click <strong>Generate reports & FinOps analysis</strong> to build
+            all 8 operational reports and simulated AWS cost optimization
+            findings on demand.
+          </p>
+          <Button
+            className="mt-4"
+            disabled={loading}
+            onClick={() => void handleGenerate()}
+          >
+            <Play size={14} />
+            {loading
+              ? "Generating reports…"
+              : "Generate reports & FinOps analysis"}
+          </Button>
+        </section>
+      </div>
     );
   }
 
-  const detail = state.data;
   const reports = detail.bundle.reports;
   const activeReport =
     reports.find((r) => r.report_id === selectedReportId) ?? reports[0];
@@ -49,7 +110,10 @@ export function ReportsWorkspace() {
         eyebrow="Operational Reporting & FinOps Intelligence"
         title="Reports & cost optimization"
         description="Inspect all eight operational reports and simulated FinOps resource findings, and export individual documents or the complete bundle as JSON or Markdown."
-        onRefresh={() => void refresh()}
+        onRefresh={() => {
+          setDetail(null);
+          setSelectedReportId(null);
+        }}
         actions={
           <>
             <Button

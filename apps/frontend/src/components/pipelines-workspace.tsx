@@ -12,7 +12,6 @@ import {
   formatPercent,
   titleCase,
 } from "@/components/platform-ui";
-import { TelemetryChartsPanel } from "@/components/telemetry-charts";
 import { usePlatformResource } from "@/hooks/use-platform-resource";
 import {
   ApiError,
@@ -526,8 +525,6 @@ export function PipelinesWorkspace() {
           </div>
         </section>
       )}
-
-      <TelemetryChartsPanel />
     </div>
   );
 }

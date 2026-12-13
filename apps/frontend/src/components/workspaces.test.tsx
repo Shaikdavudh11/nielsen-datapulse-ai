@@ -3,12 +3,14 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { EvaluationsWorkspace } from "./evaluations-workspace";
 import { InvestigationsWorkspace } from "./investigations-workspace";
+import { McpRedteamPanel } from "./mcp-redteam-panel";
 import { PipelinesWorkspace } from "./pipelines-workspace";
 import { PlatformArchitectureWorkspace } from "./platform-architecture-workspace";
 import { RemediationWorkspace } from "./remediation-workspace";
 import { ReportsWorkspace } from "./reports-workspace";
 import { SystemPosturePanel } from "./system-posture-panel";
 import { TelemetryChartsPanel } from "./telemetry-charts";
+import { TriageWorkspace } from "./triage-workspace";
 import { WorkbenchWorkspace } from "./workbench-workspace";
 
 const requestId = "48c30320-4fee-42c1-8ea2-dc189f84fa9e";
@@ -377,6 +379,20 @@ describe("platform module workspaces", () => {
         screen.getByText("Investigations & downstream impact"),
       ).toBeInTheDocument(),
     );
+    expect(
+      screen.queryByRole("img", {
+        name: "Interactive pipeline dependency topology SVG",
+      }),
+    ).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /Run RCA analysis/i }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("img", {
+          name: "Interactive pipeline dependency topology SVG",
+        }),
+      ).toBeInTheDocument(),
+    );
     await user.click(
       screen.getByRole("button", { name: "Run grounded investigation" }),
     );
@@ -385,11 +401,6 @@ describe("platform module workspaces", () => {
         screen.getByText("Workload consumer: 1/2 pods ready"),
       ).toBeInTheDocument(),
     );
-    expect(
-      screen.getByRole("img", {
-        name: "Interactive pipeline dependency topology SVG",
-      }),
-    ).toBeInTheDocument();
 
     clientMocks.runPlatformTriage.mockResolvedValue({
       requestId,
@@ -453,14 +464,20 @@ describe("platform module workspaces", () => {
         },
       },
     });
+    render(<TriageWorkspace />);
+    await waitFor(() =>
+      expect(screen.getByText("5-stage auto-triage")).toBeInTheDocument(),
+    );
     await user.click(
-      screen.getByRole("button", { name: /Run 5-stage triage/i }),
+      screen.getByRole("button", { name: /Start 5-stage triage/i }),
     );
     await waitFor(() =>
       expect(
         screen.getByText("1. Deterministic reliability detection"),
       ).toBeInTheDocument(),
     );
+
+    render(<McpRedteamPanel />);
     await waitFor(() =>
       expect(screen.getByText("datapulse_kafka_evidence")).toBeInTheDocument(),
     );
@@ -731,17 +748,38 @@ describe("platform module workspaces", () => {
       },
     });
 
+    const user = userEvent.setup();
     render(<ReportsWorkspace />);
+    await user.click(
+      screen.getAllByRole("button", {
+        name: /Generate reports & FinOps analysis/i,
+      })[0],
+    );
     await waitFor(() =>
       expect(
-        screen.getByText("Reports & cost optimization"),
+        screen.getByText("8 operational report models"),
       ).toBeInTheDocument(),
     );
 
     render(<EvaluationsWorkspace />);
+    await user.click(
+      screen.getAllByRole("button", {
+        name: /Run 15-scenario evaluation/i,
+      })[0],
+    );
     await waitFor(() =>
       expect(
-        screen.getByText("Failure testing & evaluation"),
+        screen.getAllByText("Kafka consumer stops")[0],
+      ).toBeInTheDocument(),
+    );
+
+    render(<TelemetryChartsPanel />);
+    await user.click(
+      screen.getAllByRole("button", { name: /Start live telemetry/i })[0],
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByText("Real-time SVG telemetry trends"),
       ).toBeInTheDocument(),
     );
 
@@ -826,13 +864,5 @@ describe("platform module workspaces", () => {
     await waitFor(() =>
       expect(clientMocks.workbenchOpenIncident).toHaveBeenCalled(),
     );
-
-    render(<TelemetryChartsPanel />);
-    await waitFor(() =>
-      expect(
-        screen.getByRole("img", { name: "Consumer lag time-series SVG chart" }),
-      ).toBeInTheDocument(),
-    );
-    expect(screen.getByText("telemetry.window_evaluated")).toBeInTheDocument();
   });
 });

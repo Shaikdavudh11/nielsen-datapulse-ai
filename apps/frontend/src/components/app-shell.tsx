@@ -16,8 +16,11 @@ import {
   Layers,
   Lock,
   Menu,
+  Radio,
   SearchCheck,
+  ShieldAlert,
   ShieldCheck,
+  Workflow,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -38,7 +41,10 @@ const workspaceNav = [
 const moduleNav = [
   { href: "/workbench", label: "Incident Workbench", icon: Layers },
   { href: "/pipelines", label: "Pipelines & ETL", icon: GitBranch },
+  { href: "/telemetry", label: "Live Telemetry", icon: Radio },
   { href: "/investigations", label: "Investigations & RCA", icon: SearchCheck },
+  { href: "/triage", label: "5-Stage Triage", icon: Workflow },
+  { href: "/mcp-safety", label: "MCP & AI Safety", icon: ShieldAlert },
   { href: "/recovery", label: "Recovery & Policy", icon: ShieldCheck },
   { href: "/reports", label: "Reports & FinOps", icon: FileText },
   { href: "/evaluations", label: "Failure Evaluations", icon: AlertTriangle },

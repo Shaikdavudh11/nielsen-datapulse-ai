@@ -307,7 +307,13 @@ export function RemediationWorkspace() {
           <p className="mt-3 text-xs text-destructive">{simError}</p>
         )}
 
-        {simResult && (
+        {!simResult ? (
+          <div className="mt-5 rounded-lg border border-dashed p-6 text-center text-xs text-muted-foreground">
+            Select an action, target, actors, and check conditions above, then
+            click <strong>Run remediation check</strong> to execute guardrail
+            and 6-check recovery verification.
+          </div>
+        ) : (
           <div className="mt-5 rounded-lg border bg-muted/20 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
@@ -348,60 +354,6 @@ export function RemediationWorkspace() {
             )}
           </div>
         )}
-      </section>
-
-      <section className="space-y-4">
-        <h2 className="text-sm font-semibold">
-          Pre-verified remediation & recovery scenarios (
-          {workspace.scenarios.length})
-        </h2>
-        <div className="grid gap-4 xl:grid-cols-2">
-          {workspace.scenarios.map((scenario) => (
-            <article
-              key={scenario.name}
-              className="rounded-lg border bg-card p-5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div>
-                  <h3 className="text-sm font-semibold">{scenario.name}</h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {titleCase(scenario.action)} on {scenario.target} ·
-                    Rollback: {titleCase(scenario.rollback_procedure)}
-                  </p>
-                </div>
-                <StatusPill status={scenario.state} />
-              </div>
-              <p className="mt-3 text-xs leading-5 text-muted-foreground">
-                {scenario.guardrail}
-              </p>
-              <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
-                <span className="rounded bg-muted p-2">
-                  Approval{" "}
-                  {scenario.requires_approval ? "required" : "optional"}
-                </span>
-                <span className="rounded bg-muted p-2">
-                  API {scenario.api_response_ok ? "accepted" : "blocked"}
-                </span>
-                <span className="rounded bg-muted p-2">
-                  Recovery {scenario.recovery_verified ? "verified" : "failed"}
-                </span>
-              </div>
-              {scenario.checks.length > 0 && (
-                <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                  {scenario.checks.map((check) => (
-                    <div
-                      key={check.name}
-                      className="flex items-center justify-between rounded border px-3 py-2 text-xs"
-                    >
-                      <span>{titleCase(check.name)}</span>
-                      <StatusPill status={check.status} />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </article>
-          ))}
-        </div>
       </section>
     </div>
   );

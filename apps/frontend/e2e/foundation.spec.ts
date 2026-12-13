@@ -59,10 +59,13 @@ test("navigates across all platform module pages without runtime errors", async 
   const routes: { link: string; heading: string }[] = [
     { link: "Incident Workbench", heading: "Incident workbench" },
     { link: "Pipelines & ETL", heading: "Pipelines & data quality" },
+    { link: "Live Telemetry", heading: "Live telemetry & trace inspector" },
     {
       link: "Investigations & RCA",
       heading: "Investigations & downstream impact",
     },
+    { link: "5-Stage Triage", heading: "5-stage auto-triage" },
+    { link: "MCP & AI Safety", heading: "Bounded MCP tools & AI safety" },
     { link: "Recovery & Policy", heading: "Recovery & action guardrails" },
     { link: "Reports & FinOps", heading: "Reports & cost optimization" },
     { link: "Failure Evaluations", heading: "Failure testing & evaluation" },
@@ -107,19 +110,29 @@ test("navigates across all platform module pages without runtime errors", async 
     page.getByText(/ETL rejected publication: incomplete_input/i),
   ).toBeVisible();
 
+  await page.goto("/telemetry");
+  await page
+    .getByRole("button", { name: /Start live telemetry/i })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("img", { name: "Consumer lag trend chart" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Pause SSE stream" }),
+  ).toBeVisible();
+
   await page.goto("/investigations");
   await expect(
     page.getByRole("img", {
       name: "Interactive pipeline dependency topology SVG",
     }),
-  ).toBeVisible();
-  const triageButton = page.getByRole("button", {
-    name: /Run 5-stage triage/i,
-  });
-  await triageButton.scrollIntoViewIfNeeded();
-  await triageButton.click();
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: /Run RCA analysis/i }).click();
   await expect(
-    page.getByText("1. Deterministic reliability detection"),
+    page.getByRole("img", {
+      name: "Interactive pipeline dependency topology SVG",
+    }),
   ).toBeVisible();
   const askButton = page.getByRole("button", {
     name: "Run grounded investigation",
@@ -128,6 +141,18 @@ test("navigates across all platform module pages without runtime errors", async 
   await askButton.scrollIntoViewIfNeeded();
   await askButton.click();
   await expect(page.getByText("Backend-rendered findings")).toBeVisible();
+
+  await page.goto("/triage");
+  const triageButton = page.getByRole("button", {
+    name: /Start 5-stage triage/i,
+  });
+  await triageButton.scrollIntoViewIfNeeded();
+  await triageButton.click();
+  await expect(
+    page.getByText("1. Deterministic reliability detection"),
+  ).toBeVisible();
+
+  await page.goto("/mcp-safety");
   const redteamButton = page.getByRole("button", {
     name: /Test injection defense/i,
   });
@@ -146,7 +171,18 @@ test("navigates across all platform module pages without runtime errors", async 
   await evaluateButton.click();
   await expect(page.getByText("Outcome: Verified")).toBeVisible();
 
+  await page.goto("/reports");
+  await page
+    .getByRole("button", { name: /Generate reports & FinOps analysis/i })
+    .first()
+    .click();
+  await expect(page.getByText("8 operational report models")).toBeVisible();
+
   await page.goto("/evaluations");
+  await page
+    .getByRole("button", { name: /Run 15-scenario evaluation/i })
+    .first()
+    .click();
   await expect(page.getByText("Pipeline recovers successfully")).toBeVisible();
 
   await page.goto("/workbench");
@@ -163,15 +199,6 @@ test("navigates across all platform module pages without runtime errors", async 
   await page.getByRole("button", { name: "Approve & verify" }).click();
   await expect(page.getByText("Approval decision processed.")).toBeVisible();
   await expect(page.getByText("incident.resolved").first()).toBeVisible();
-
-  await page.goto("/system");
-  await expect(
-    page.getByRole("img", { name: "Consumer lag time-series SVG chart" }),
-  ).toBeVisible();
-  await page.getByRole("button", { name: "Stream live (SSE)" }).click();
-  await expect(
-    page.getByRole("button", { name: "Pause stream" }),
-  ).toBeVisible();
 
   expect(errors).toEqual([]);
 });

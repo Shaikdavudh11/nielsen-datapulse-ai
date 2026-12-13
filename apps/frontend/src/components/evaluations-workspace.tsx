@@ -1,50 +1,106 @@
 "use client";
 
 import { useState } from "react";
-import { Download } from "lucide-react";
+import { AlertTriangle, Download, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  LoadingWorkspace,
   MetricTile,
   StatusPill,
-  UnavailableWorkspace,
   WorkspaceHeader,
   downloadTextFile,
   formatPercent,
   titleCase,
 } from "@/components/platform-ui";
-import { usePlatformResource } from "@/hooks/use-platform-resource";
 import {
+  ApiError,
   fetchFailureEvaluation,
   fetchFailureEvaluationMarkdown,
+  type EvaluationReport,
 } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
 type FilterMode = "all" | "remediated" | "verified";
 
 export function EvaluationsWorkspace() {
-  const { state, refresh } = usePlatformResource(
-    fetchFailureEvaluation,
-    "The failure evaluation report could not be loaded.",
-  );
+  const [report, setReport] = useState<EvaluationReport | null>(null);
+  const [running, setRunning] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedName, setSelectedName] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterMode>("all");
   const [exporting, setExporting] = useState(false);
 
-  if (state.status === "loading") {
-    return <LoadingWorkspace label="Loading failure evaluation scenarios" />;
+  async function handleRunEvaluation() {
+    setRunning(true);
+    setErrorMsg(null);
+    try {
+      const response = await fetchFailureEvaluation();
+      setReport(response.data);
+    } catch (error) {
+      setErrorMsg(
+        error instanceof ApiError
+          ? error.message
+          : "The failure evaluation report could not be loaded.",
+      );
+    } finally {
+      setRunning(false);
+    }
   }
-  if (state.status === "unavailable") {
+
+  if (!report) {
     return (
-      <UnavailableWorkspace
-        title="Failure evaluation unavailable"
-        error={state.error}
-        onRetry={() => void refresh()}
-      />
+      <div className="space-y-7">
+        <WorkspaceHeader
+          eyebrow="Repeatable Failure Simulations (All 15 Scenarios)"
+          title="Failure testing & evaluation"
+          description="Select a filter or click Run 15-scenario evaluation to execute all synthetic failure and recovery benchmarks against the modular monolith."
+          onRefresh={() => {
+            setReport(null);
+            setErrorMsg(null);
+          }}
+          actions={
+            <Button
+              disabled={running}
+              onClick={() => void handleRunEvaluation()}
+            >
+              <Play size={14} />
+              {running ? "Running evaluation…" : "Run 15-scenario evaluation"}
+            </Button>
+          }
+        />
+
+        {errorMsg && (
+          <p className="rounded-lg border border-[#f3c6bd] bg-[#fff1ed] px-4 py-3 text-xs text-destructive">
+            {errorMsg}
+          </p>
+        )}
+
+        <section className="rounded-xl border border-dashed bg-card p-8 text-center">
+          <AlertTriangle
+            size={24}
+            className="mx-auto text-primary"
+            aria-hidden="true"
+          />
+          <h2 className="mt-3 text-sm font-semibold">
+            Failure evaluation suite is ready
+          </h2>
+          <p className="mx-auto mt-1 max-w-xl text-xs text-muted-foreground">
+            Click <strong>Run 15-scenario evaluation</strong> to execute all
+            deterministic failure, RCA, downstream impact, and recovery
+            verification benchmarks.
+          </p>
+          <Button
+            className="mt-4"
+            disabled={running}
+            onClick={() => void handleRunEvaluation()}
+          >
+            <Play size={14} />
+            {running ? "Running evaluation…" : "Run 15-scenario evaluation"}
+          </Button>
+        </section>
+      </div>
     );
   }
 
-  const report = state.data;
   const filtered = report.scenarios.filter((scenario) => {
     if (filter === "remediated") {
       return scenario.measurement.remediation_success !== null;
@@ -79,7 +135,10 @@ export function EvaluationsWorkspace() {
         eyebrow="Repeatable Failure Simulations (All 15 Scenarios)"
         title="Failure testing & evaluation"
         description={report.measurement_basis}
-        onRefresh={() => void refresh()}
+        onRefresh={() => {
+          setReport(null);
+          setSelectedName(null);
+        }}
         actions={
           <>
             <Button
