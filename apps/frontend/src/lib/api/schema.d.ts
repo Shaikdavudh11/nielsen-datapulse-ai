@@ -245,6 +245,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/triage/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run Platform Triage */
+        post: operations["run_platform_triage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/workbench": {
         parameters: {
             query?: never;
@@ -2361,6 +2378,72 @@ export interface components {
             /** Scope */
             scope: string;
         };
+        /** TriageRunRequest */
+        TriageRunRequest: {
+            /**
+             * Approve Remediation
+             * @default true
+             */
+            approve_remediation: boolean;
+            /**
+             * Scenario
+             * @default consumer-oom
+             * @enum {string}
+             */
+            scenario: "platform-demo" | "consumer-oom" | "consumer-image-pull" | "broker-scheduling";
+        };
+        /** TriageRunResponse */
+        TriageRunResponse: {
+            /** Approve Remediation */
+            approve_remediation: boolean;
+            /** Breached Rules */
+            breached_rules: components["schemas"]["RuleResult"][];
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            investigation_report: components["schemas"]["InvestigationReport"];
+            /** Post Incident Markdown */
+            post_incident_markdown: string;
+            post_incident_report: components["schemas"]["ReportDocument"];
+            /** Recovery Checks */
+            recovery_checks: components["schemas"]["RecoveryCheck"][];
+            /** Remediation Action */
+            remediation_action: string;
+            /**
+             * Remediation State
+             * @enum {string}
+             */
+            remediation_state: "blocked" | "verified";
+            /** Remediation Target */
+            remediation_target: string;
+            root_cause_analysis: components["schemas"]["RootCauseAnalysis"];
+            /**
+             * Scenario
+             * @enum {string}
+             */
+            scenario: "platform-demo" | "consumer-oom" | "consumer-image-pull" | "broker-scheduling";
+            /** Stages */
+            stages: components["schemas"]["TriageStageSummary"][];
+        };
+        /** TriageStageSummary */
+        TriageStageSummary: {
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "detection" | "topology_rca" | "ai_investigation" | "remediation" | "post_incident_report";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "completed" | "blocked" | "warning";
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
         /** WorkbenchInvestigationSummary */
         WorkbenchInvestigationSummary: {
             /**
@@ -3092,6 +3175,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemPostureResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    run_platform_triage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TriageRunResponse"];
                 };
             };
             /** @description Invalid request */

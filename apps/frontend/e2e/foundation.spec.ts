@@ -108,6 +108,19 @@ test("navigates across all platform module pages without runtime errors", async 
   ).toBeVisible();
 
   await page.goto("/investigations");
+  await expect(
+    page.getByRole("img", {
+      name: "Interactive pipeline dependency topology SVG",
+    }),
+  ).toBeVisible();
+  const triageButton = page.getByRole("button", {
+    name: /Run 5-stage triage/i,
+  });
+  await triageButton.scrollIntoViewIfNeeded();
+  await triageButton.click();
+  await expect(
+    page.getByText("1. Deterministic reliability detection"),
+  ).toBeVisible();
   const askButton = page.getByRole("button", {
     name: "Run grounded investigation",
   });

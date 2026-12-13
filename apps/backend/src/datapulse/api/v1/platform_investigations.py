@@ -13,6 +13,7 @@ from datapulse.api.v1.platform_common import (
     DEMO_JOB_ID,
     StrictModel,
     build_analysis,
+    build_recovery_checks,
     build_snapshot,
 )
 from datapulse.core.investigation_config import InvestigationConfig
@@ -30,8 +31,20 @@ from datapulse.modules.investigation.public import (
     WorkloadEvidence,
     correlate,
 )
+from datapulse.modules.remediation.public import (
+    ActionCommand,
+    RecoveryCheck,
+    RecoveryVerification,
+    evaluate_policy,
+)
+from datapulse.modules.reporting.public import ReportDocument, ReportingService
 from datapulse.modules.simulation.public import root_cause_scenario
-from datapulse.modules.telemetry.public import JobEvidence, ReliabilitySnapshot, evaluate
+from datapulse.modules.telemetry.public import (
+    JobEvidence,
+    ReliabilitySnapshot,
+    RuleResult,
+    evaluate,
+)
 
 router = APIRouter(prefix="/platform", tags=["platform-investigations"])
 
@@ -76,6 +89,40 @@ class InvestigateResponse(StrictModel):
     scenario: InvestigationScenarioName
     report: InvestigationReport
     root_cause_analysis: RootCauseAnalysis
+
+
+class TriageRunRequest(StrictModel):
+    scenario: InvestigationScenarioName = "consumer-oom"
+    approve_remediation: bool = True
+
+
+class TriageStageSummary(StrictModel):
+    stage: Literal[
+        "detection",
+        "topology_rca",
+        "ai_investigation",
+        "remediation",
+        "post_incident_report",
+    ]
+    title: str
+    status: Literal["completed", "blocked", "warning"]
+    summary: str
+
+
+class TriageRunResponse(StrictModel):
+    generated_at: AwareDatetime
+    scenario: InvestigationScenarioName
+    approve_remediation: bool
+    stages: tuple[TriageStageSummary, ...]
+    breached_rules: tuple[RuleResult, ...]
+    root_cause_analysis: RootCauseAnalysis
+    investigation_report: InvestigationReport
+    remediation_state: Literal["blocked", "verified"]
+    remediation_action: str
+    remediation_target: str
+    recovery_checks: tuple[RecoveryCheck, ...]
+    post_incident_report: ReportDocument
+    post_incident_markdown: str
 
 
 def _scenario_analysis(name: InvestigationScenarioName, now: datetime) -> RootCauseAnalysis:
@@ -338,4 +385,131 @@ async def run_platform_investigation(
         scenario=payload.scenario,
         report=report,
         root_cause_analysis=analysis,
+    )
+
+
+@router.post(
+    "/triage/run",
+    response_model=TriageRunResponse,
+    operation_id="run_platform_triage",
+)
+async def run_platform_triage(
+    payload: TriageRunRequest, response: Response
+) -> TriageRunResponse:
+    response.headers["Cache-Control"] = "no-store"
+    now = datetime.now(UTC)
+    policy = ReliabilityPolicy()
+    snapshot = _scenario_snapshot(payload.scenario, now)
+    rule_results = list(evaluate(snapshot, policy))
+    breached = tuple(r for r in rule_results if r.status == "breached")
+    primary_rule = breached[0] if breached else rule_results[0]
+
+    analysis = _scenario_analysis(payload.scenario, now)
+
+    incident_evidence = Evidence.create(
+        source="incident",
+        observed_at=now - timedelta(seconds=60),
+        collected_at=now,
+        status="available",
+        reason="collected",
+        data=EvidenceData(result=primary_rule),
+    )
+    orchestrator = DataOpsOrchestrator(
+        InvestigationConfig(),
+        policy,
+        _ScenarioEvidenceSource(payload.scenario, now),
+    )
+    investigation_report = orchestrator.run(
+        investigation_id=uuid4(),
+        incident_id=UUID(str(DEMO_INCIDENT_ID)),
+        question="Identify failing component, Kafka/ETL state, and Kubernetes workload health.",
+        incident=incident_evidence,
+    )
+
+    command = ActionCommand(
+        incident_id=DEMO_INCIDENT_ID,
+        investigation_id=investigation_report.investigation_id,
+        action=(
+            "restart_workload"
+            if payload.scenario != "platform-demo"
+            else "retry_processing_job"
+        ),
+        target="consumer" if payload.scenario != "platform-demo" else "job",
+        parameters={"job_id": str(DEMO_JOB_ID)} if payload.scenario == "platform-demo" else {},
+    )
+    action_policy = evaluate_policy(command)
+    if not payload.approve_remediation and action_policy.requires_approval:
+        remediation_state: Literal["blocked", "verified"] = "blocked"
+        checks: tuple[RecoveryCheck, ...] = ()
+        remediation_summary = (
+            f"Disruptive {command.action} on {command.target} blocked pending dual-actor approval."
+        )
+    else:
+        checks = build_recovery_checks(
+            now, evidence_prefix="passed after end-to-end triage verification"
+        )
+        verification = RecoveryVerification(checked_at=now, checks=checks, api_response_ok=True)
+        remediation_state = "verified" if verification.successful else "blocked"
+        remediation_summary = (
+            f"Approved {command.action} on {command.target}; all 6 recovery checks verified."
+        )
+
+    reporting = ReportingService()
+    post_report = reporting.pipeline_health_report(snapshot, rule_results)
+    post_markdown = reporting.export(post_report, "markdown")
+
+    leading = analysis.ranked_causes[0].mechanism if analysis.ranked_causes else "undetermined"
+    stages = (
+        TriageStageSummary(
+            stage="detection",
+            title="1. Deterministic reliability detection",
+            status="warning" if breached else "completed",
+            summary=f"{len(breached)} of {len(rule_results)} rules breached.",
+        ),
+        TriageStageSummary(
+            stage="topology_rca",
+            title="2. Topology blast radius & RCA",
+            status="completed",
+            summary=(
+                f"Leading cause: {leading}; "
+                f"{len(analysis.impact.affected)} impacted graph nodes."
+            ),
+        ),
+        TriageStageSummary(
+            stage="ai_investigation",
+            title="3. Grounded DataOps Orchestrator",
+            status="completed",
+            summary=(
+                f"Executed {len(investigation_report.tool_trace)} bounded tools; "
+                f"cited {len(investigation_report.findings)} evidence findings."
+            ),
+        ),
+        TriageStageSummary(
+            stage="remediation",
+            title="4. Approval-gated remediation & recovery",
+            status="blocked" if remediation_state == "blocked" else "completed",
+            summary=remediation_summary,
+        ),
+        TriageStageSummary(
+            stage="post_incident_report",
+            title="5. Exportable operational report",
+            status="completed",
+            summary=f"Generated {post_report.title} with Markdown export.",
+        ),
+    )
+
+    return TriageRunResponse(
+        generated_at=now,
+        scenario=payload.scenario,
+        approve_remediation=payload.approve_remediation,
+        stages=stages,
+        breached_rules=breached,
+        root_cause_analysis=analysis,
+        investigation_report=investigation_report,
+        remediation_state=remediation_state,
+        remediation_action=command.action,
+        remediation_target=command.target,
+        recovery_checks=checks,
+        post_incident_report=post_report,
+        post_incident_markdown=post_markdown,
     )

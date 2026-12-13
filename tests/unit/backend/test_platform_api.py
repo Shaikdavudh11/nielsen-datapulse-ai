@@ -271,3 +271,26 @@ def test_platform_workbench_closed_loop_rbac_and_audit() -> None:
         "remediation.succeeded",
         "incident.resolved",
     } <= audit_actions
+
+
+def test_platform_end_to_end_triage_flow() -> None:
+    api = client()
+    blocked = api.post(
+        "/api/v1/platform/triage/run",
+        json={"scenario": "consumer-oom", "approve_remediation": False},
+    )
+    assert blocked.status_code == 200
+    blocked_payload = blocked.json()
+    assert len(blocked_payload["stages"]) == 5
+    assert blocked_payload["remediation_state"] == "blocked"
+    assert blocked_payload["recovery_checks"] == []
+
+    verified = api.post(
+        "/api/v1/platform/triage/run",
+        json={"scenario": "consumer-oom", "approve_remediation": True},
+    )
+    assert verified.status_code == 200
+    verified_payload = verified.json()
+    assert verified_payload["remediation_state"] == "verified"
+    assert len(verified_payload["recovery_checks"]) == 6
+    assert "# Pipeline Health Report" in verified_payload["post_incident_markdown"]

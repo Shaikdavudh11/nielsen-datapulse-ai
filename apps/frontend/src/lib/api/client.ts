@@ -14,6 +14,8 @@ export type InvestigationsWorkspaceResponse =
   components["schemas"]["InvestigationsWorkspaceResponse"];
 export type InvestigateRequest = components["schemas"]["InvestigateRequest"];
 export type InvestigateResponse = components["schemas"]["InvestigateResponse"];
+export type TriageRunRequest = components["schemas"]["TriageRunRequest"];
+export type TriageRunResponse = components["schemas"]["TriageRunResponse"];
 export type RemediationWorkspaceResponse =
   components["schemas"]["RemediationWorkspaceResponse"];
 export type RemediationSimulationRequest =
@@ -353,6 +355,19 @@ export function runInvestigation(
   return requestJson<InvestigateResponse>({
     path: "/api/v1/platform/investigate",
     label: "DataOps investigation",
+    method: "POST",
+    body: payload,
+    ...options,
+  });
+}
+
+export function runPlatformTriage(
+  payload: TriageRunRequest,
+  options?: { signal?: AbortSignal; timeoutMs?: number },
+): Promise<ApiResult<TriageRunResponse>> {
+  return requestJson<TriageRunResponse>({
+    path: "/api/v1/platform/triage/run",
+    label: "end-to-end triage",
     method: "POST",
     body: payload,
     ...options,

@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import {
-  ArrowRight,
   Bot,
+  CheckCircle2,
+  Download,
   GitFork,
+  Play,
   SearchCheck,
   ShieldCheck,
   Sparkles,
@@ -16,15 +18,19 @@ import {
   StatusPill,
   UnavailableWorkspace,
   WorkspaceHeader,
+  downloadTextFile,
   titleCase,
 } from "@/components/platform-ui";
+import { TopologyMap } from "@/components/topology-map";
 import { usePlatformResource } from "@/hooks/use-platform-resource";
 import {
   ApiError,
   fetchInvestigationsWorkspace,
   runInvestigation,
+  runPlatformTriage,
   type InvestigateRequest,
   type InvestigateResponse,
+  type TriageRunResponse,
 } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +52,12 @@ export function InvestigationsWorkspace() {
   const [investigationResult, setInvestigationResult] =
     useState<InvestigateResponse | null>(null);
   const [askError, setAskError] = useState<string | null>(null);
+  const [approveTriage, setApproveTriage] = useState(true);
+  const [triageRunning, setTriageRunning] = useState(false);
+  const [triageResult, setTriageResult] = useState<TriageRunResponse | null>(
+    null,
+  );
+  const [triageError, setTriageError] = useState<string | null>(null);
 
   if (state.status === "loading") {
     return <LoadingWorkspace label="Loading investigations workspace" />;
@@ -65,9 +77,26 @@ export function InvestigationsWorkspace() {
     workspace.scenarios.find((item) => item.key === selectedKey) ??
     workspace.scenarios[0];
   const analysis = activeScenario.analysis;
-  const impactByComponent = new Map(
-    analysis.impact.affected.map((node) => [node.component, node]),
-  );
+
+  async function handleRunTriage() {
+    setTriageRunning(true);
+    setTriageError(null);
+    try {
+      const response = await runPlatformTriage({
+        scenario: selectedKey,
+        approve_remediation: approveTriage,
+      });
+      setTriageResult(response.data);
+    } catch (error) {
+      setTriageError(
+        error instanceof ApiError
+          ? error.message
+          : "End-to-end triage run failed.",
+      );
+    } finally {
+      setTriageRunning(false);
+    }
+  }
 
   async function handleAsk(customQuestion?: string) {
     const query = (customQuestion ?? question).trim();
@@ -125,6 +154,7 @@ export function InvestigationsWorkspace() {
               onClick={() => {
                 setSelectedKey(scenario.key);
                 setInvestigationResult(null);
+                setTriageResult(null);
               }}
               className={cn(
                 "rounded-lg border p-4 text-left transition-colors",
@@ -164,40 +194,98 @@ export function InvestigationsWorkspace() {
           </span>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          {workspace.graph.nodes.map((node, index) => {
-            const impacted = impactByComponent.get(node.id);
-            return (
-              <div key={node.id} className="flex items-center gap-2">
+        <div className="mt-5">
+          <TopologyMap
+            graph={workspace.graph}
+            graphDigest={workspace.graph_digest}
+            analysis={analysis}
+          />
+        </div>
+      </section>
+
+      <section className="rounded-lg border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-semibold">
+              End-to-end closed-loop triage flow (5 stages)
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Trace {activeScenario.title} across detection, topology RCA,
+              grounded AI, approval-gated remediation, and report export.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 text-xs">
+            <label className="flex items-center gap-1.5">
+              <input
+                type="checkbox"
+                checked={approveTriage}
+                onChange={(event) => setApproveTriage(event.target.checked)}
+              />
+              Grant dual-actor approval
+            </label>
+            <Button
+              disabled={triageRunning}
+              onClick={() => void handleRunTriage()}
+            >
+              <Play size={14} />
+              {triageRunning ? "Running triage…" : "Run 5-stage triage"}
+            </Button>
+          </div>
+        </div>
+        {triageError && (
+          <p className="mt-3 text-xs text-destructive">{triageError}</p>
+        )}
+        {triageResult && (
+          <div className="mt-5 space-y-4 border-t pt-4">
+            <div className="grid gap-3 md:grid-cols-5">
+              {triageResult.stages.map((stage) => (
                 <div
-                  className={cn(
-                    "min-w-36 rounded-lg border p-3",
-                    impacted?.state === "observed_failure"
-                      ? "border-[#f3c6bd] bg-[#fff1ed]"
-                      : impacted?.state === "potential_impact"
-                        ? "border-[#f0d0a7] bg-[#fff8ed]"
-                        : "bg-muted/30",
-                  )}
+                  key={stage.stage}
+                  className="rounded-lg border bg-muted/20 p-3 text-xs"
                 >
-                  <p className="text-[11px] uppercase tracking-wider text-muted-foreground">
-                    {node.kind}
-                  </p>
-                  <p className="mt-1 text-xs font-semibold">{node.id}</p>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    {impacted ? titleCase(impacted.state) : "Upstream / intact"}
+                  <div className="flex items-center justify-between gap-2">
+                    <CheckCircle2
+                      size={14}
+                      className={
+                        stage.status === "completed"
+                          ? "text-primary"
+                          : "text-[#8a5a12]"
+                      }
+                    />
+                    <StatusPill status={stage.status} />
+                  </div>
+                  <p className="mt-2 font-semibold">{stage.title}</p>
+                  <p className="mt-1 leading-4 text-muted-foreground">
+                    {stage.summary}
                   </p>
                 </div>
-                {index < workspace.graph.nodes.length - 1 && (
-                  <ArrowRight
-                    size={15}
-                    className="shrink-0 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/20 p-3 text-xs">
+              <span>
+                Remediation:{" "}
+                <strong>{titleCase(triageResult.remediation_action)}</strong> on{" "}
+                <strong>{triageResult.remediation_target}</strong> (
+                {titleCase(triageResult.remediation_state)}) ·{" "}
+                {triageResult.recovery_checks.length} recovery checks
+              </span>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  downloadTextFile(
+                    `triage-${triageResult.scenario}.md`,
+                    triageResult.post_incident_markdown,
+                    "text/markdown",
+                  )
+                }
+              >
+                <Download size={13} />
+                Export Incident Report (.md)
+              </Button>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="grid gap-4 xl:grid-cols-2">

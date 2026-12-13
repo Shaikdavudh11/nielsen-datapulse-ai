@@ -17,6 +17,7 @@ const clientMocks = vi.hoisted(() => ({
   simulatePipeline: vi.fn(),
   fetchInvestigationsWorkspace: vi.fn(),
   runInvestigation: vi.fn(),
+  runPlatformTriage: vi.fn(),
   fetchRemediationWorkspace: vi.fn(),
   simulateRemediation: vi.fn(),
   fetchReportsDetail: vi.fn(),
@@ -308,6 +309,45 @@ describe("platform module workspaces", () => {
     await waitFor(() =>
       expect(
         screen.getByText("Workload consumer: 1/2 pods ready"),
+      ).toBeInTheDocument(),
+    );
+    expect(
+      screen.getByRole("img", {
+        name: "Interactive pipeline dependency topology SVG",
+      }),
+    ).toBeInTheDocument();
+
+    clientMocks.runPlatformTriage.mockResolvedValue({
+      requestId,
+      data: {
+        generated_at: new Date().toISOString(),
+        scenario: "consumer-oom",
+        approve_remediation: true,
+        stages: [
+          {
+            stage: "detection",
+            title: "1. Deterministic reliability detection",
+            status: "warning",
+            summary: "1 of 8 rules breached.",
+          },
+        ],
+        breached_rules: [],
+        root_cause_analysis: sampleAnalysis,
+        investigation_report: {},
+        remediation_state: "verified",
+        remediation_action: "restart_workload",
+        remediation_target: "consumer",
+        recovery_checks: [],
+        post_incident_report: {},
+        post_incident_markdown: "# Pipeline Health Report",
+      },
+    });
+    await user.click(
+      screen.getByRole("button", { name: /Run 5-stage triage/i }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByText("1. Deterministic reliability detection"),
       ).toBeInTheDocument(),
     );
   });

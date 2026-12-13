@@ -4754,6 +4754,161 @@
         "title": "ToolCapabilitySpec",
         "type": "object"
       },
+      "TriageRunRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "approve_remediation": {
+            "default": true,
+            "title": "Approve Remediation",
+            "type": "boolean"
+          },
+          "scenario": {
+            "default": "consumer-oom",
+            "enum": [
+              "platform-demo",
+              "consumer-oom",
+              "consumer-image-pull",
+              "broker-scheduling"
+            ],
+            "title": "Scenario",
+            "type": "string"
+          }
+        },
+        "title": "TriageRunRequest",
+        "type": "object"
+      },
+      "TriageRunResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "approve_remediation": {
+            "title": "Approve Remediation",
+            "type": "boolean"
+          },
+          "breached_rules": {
+            "items": {
+              "$ref": "#/components/schemas/RuleResult"
+            },
+            "title": "Breached Rules",
+            "type": "array"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "investigation_report": {
+            "$ref": "#/components/schemas/InvestigationReport"
+          },
+          "post_incident_markdown": {
+            "title": "Post Incident Markdown",
+            "type": "string"
+          },
+          "post_incident_report": {
+            "$ref": "#/components/schemas/ReportDocument"
+          },
+          "recovery_checks": {
+            "items": {
+              "$ref": "#/components/schemas/RecoveryCheck"
+            },
+            "title": "Recovery Checks",
+            "type": "array"
+          },
+          "remediation_action": {
+            "title": "Remediation Action",
+            "type": "string"
+          },
+          "remediation_state": {
+            "enum": [
+              "blocked",
+              "verified"
+            ],
+            "title": "Remediation State",
+            "type": "string"
+          },
+          "remediation_target": {
+            "title": "Remediation Target",
+            "type": "string"
+          },
+          "root_cause_analysis": {
+            "$ref": "#/components/schemas/RootCauseAnalysis"
+          },
+          "scenario": {
+            "enum": [
+              "platform-demo",
+              "consumer-oom",
+              "consumer-image-pull",
+              "broker-scheduling"
+            ],
+            "title": "Scenario",
+            "type": "string"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/TriageStageSummary"
+            },
+            "title": "Stages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "scenario",
+          "approve_remediation",
+          "stages",
+          "breached_rules",
+          "root_cause_analysis",
+          "investigation_report",
+          "remediation_state",
+          "remediation_action",
+          "remediation_target",
+          "recovery_checks",
+          "post_incident_report",
+          "post_incident_markdown"
+        ],
+        "title": "TriageRunResponse",
+        "type": "object"
+      },
+      "TriageStageSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "stage": {
+            "enum": [
+              "detection",
+              "topology_rca",
+              "ai_investigation",
+              "remediation",
+              "post_incident_report"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "completed",
+              "blocked",
+              "warning"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "title",
+          "status",
+          "summary"
+        ],
+        "title": "TriageStageSummary",
+        "type": "object"
+      },
       "WorkbenchInvestigationSummary": {
         "additionalProperties": false,
         "properties": {
@@ -5755,6 +5910,67 @@
         "summary": "Get Platform System",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/triage/run": {
+      "post": {
+        "operationId": "run_platform_triage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TriageRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Run Platform Triage",
+        "tags": [
+          "platform-investigations"
         ]
       }
     },
