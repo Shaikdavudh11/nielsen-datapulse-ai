@@ -15,6 +15,21 @@ from datapulse.core.errors import ErrorDetail, error_response
 logger = logging.getLogger("datapulse.http")
 
 
+DOCS_PATHS = frozenset({"/docs", "/docs/oauth2-redirect", "/redoc"})
+DOCS_CSP = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://fonts.googleapis.com; "
+    "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:; "
+    "img-src 'self' data: https://fastapi.tiangolo.com https://cdn.jsdelivr.net; "
+    "connect-src 'self'; "
+    "worker-src 'self' blob:; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'"
+)
+STRICT_API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+
+
 class RequestContextMiddleware:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -50,7 +65,7 @@ class RequestContextMiddleware:
                     "camera=(), microphone=(), geolocation=()"
                 )
                 headers["Content-Security-Policy"] = (
-                    "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+                    DOCS_CSP if scope.get("path") in DOCS_PATHS else STRICT_API_CSP
                 )
             await send(message)
 

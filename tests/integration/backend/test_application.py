@@ -160,3 +160,21 @@ def test_production_documentation_is_disabled() -> None:
     with TestClient(app) as client:
         for path in ("/docs", "/redoc", "/openapi.json"):
             assert client.get(path).status_code == 404
+
+
+def test_docs_and_redoc_allow_swagger_assets_while_api_keeps_strict_csp() -> None:
+    app = create_app(Settings(environment="test"))
+    with TestClient(app) as client:
+        health = client.get("/api/v1/health")
+        assert health.status_code == 200
+        assert (
+            health.headers["content-security-policy"]
+            == "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+        )
+        for path in ("/docs", "/redoc"):
+            response = client.get(path)
+            assert response.status_code == 200
+            csp = response.headers["content-security-policy"]
+            assert "https://cdn.jsdelivr.net" in csp
+            assert "connect-src 'self'" in csp
+            assert "frame-ancestors 'none'" in csp
