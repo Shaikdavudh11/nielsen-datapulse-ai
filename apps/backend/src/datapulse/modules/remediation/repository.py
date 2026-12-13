@@ -65,3 +65,12 @@ class RemediationRepository:
                 .limit(limit)
             )
         )
+
+    def list_recent(self, limit: int) -> list[RemediationActionRecord]:
+        return list(
+            self.session.scalars(
+                select(RemediationActionRecord)
+                .order_by(RemediationActionRecord.created_at.desc(), RemediationActionRecord.id)
+                .limit(limit)
+            )
+        )

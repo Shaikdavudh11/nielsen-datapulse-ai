@@ -125,6 +125,41 @@ class IncidentService:
             raise KeyError("Unknown incident")
         return IncidentView.model_validate(row)
 
+    def resolve(
+        self, incident_id: UUID, actor_id: UUID, resolved_at: datetime, reason: str
+    ) -> IncidentView:
+        row = self.repository.get(incident_id)
+        if row is None:
+            raise KeyError("Unknown incident")
+        if row.status == "resolved":
+            return IncidentView.model_validate(row)
+        row.status = "resolved"
+        row.resolved_at = resolved_at
+        row.last_seen_at = resolved_at
+        self.repository.add(
+            IncidentEvent(
+                id=uuid4(),
+                incident_id=row.id,
+                fingerprint=row.fingerprint,
+                observed_at=resolved_at,
+                transition="cleared",
+                result={"rule": row.rule, "status": "healthy", "reason": reason},
+                policy={"source": "remediation_verification"},
+                evidence={"resolved_by": str(actor_id)},
+            )
+        )
+        record_event(
+            self.session,
+            AuditCreate(
+                actor_id=actor_id,
+                action="incident.resolved",
+                resource_type="incident",
+                resource_id=row.id,
+                request_id=row.id,
+            ),
+        )
+        return IncidentView.model_validate(row)
+
     def list_incidents(self, limit: int = 50, status: str | None = None) -> list[IncidentView]:
         if not 1 <= limit <= 100 or status not in {None, "open", "resolved"}:
             raise ValueError("Invalid incident query")

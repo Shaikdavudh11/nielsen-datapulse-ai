@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from datapulse.modules.audit.contracts import AuditEvent
@@ -19,3 +20,12 @@ class AuditRepository:
         if row is None:
             return None
         return AuditEvent(**{field: getattr(row, field) for field in AuditEvent.model_fields})
+
+    def list_recent(self, limit: int = 50) -> list[AuditEvent]:
+        rows = self.session.scalars(
+            select(AuditLog).order_by(AuditLog.occurred_at.desc(), AuditLog.id).limit(limit)
+        )
+        return [
+            AuditEvent(**{field: getattr(row, field) for field in AuditEvent.model_fields})
+            for row in rows
+        ]

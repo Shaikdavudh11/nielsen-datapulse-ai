@@ -7,7 +7,7 @@ from datapulse.modules.investigation.contracts import (
     InvestigationRun,
     WorkloadEvidence,
 )
-from datapulse.modules.investigation.orchestrator import DataOpsOrchestrator
+from datapulse.modules.investigation.orchestrator import DataOpsOrchestrator, question_intent
 from datapulse.modules.investigation.root_cause import RootCauseAnalysis, correlate
 from datapulse.modules.investigation.service import InvestigationService
 
@@ -23,4 +23,5 @@ __all__ = [
     "TOOL_NAMES",
     "WorkloadEvidence",
     "correlate",
+    "question_intent",
 ]

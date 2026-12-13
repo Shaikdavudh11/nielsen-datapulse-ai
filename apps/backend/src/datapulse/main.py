@@ -110,7 +110,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=settings.cors_origins,
         allow_credentials=False,
         allow_methods=["GET", "POST"],
-        allow_headers=["Accept", "Content-Type", "X-Request-ID"],
+        allow_headers=[
+            "Accept",
+            "Content-Type",
+            "X-Request-ID",
+            "X-Datapulse-Role",
+            "X-Datapulse-Actor",
+        ],
         expose_headers=["X-Request-ID"],
     )
     # Outermost application middleware correlates even CORS preflight responses.

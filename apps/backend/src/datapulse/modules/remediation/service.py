@@ -155,6 +155,13 @@ class RemediationService:
             repo = RemediationRepository(session)
             return [self._view(repo, row) for row in repo.recent(incident_id, limit)]
 
+    def list_recent(self, limit: int = 50) -> list[RemediationAction]:
+        if not 1 <= limit <= 100:
+            raise ValueError("History limit must be between 1 and 100")
+        with self.database.transaction() as session:
+            repo = RemediationRepository(session)
+            return [self._view(repo, row) for row in repo.list_recent(limit)]
+
     def _assert_executable(self, action: RemediationAction, principal: Principal) -> None:
         if action.state not in {"proposed", "approved"}:
             raise ValueError("Remediation action is already finalized")

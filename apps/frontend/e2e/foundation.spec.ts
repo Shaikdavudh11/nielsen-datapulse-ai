@@ -57,6 +57,7 @@ test("navigates across all platform module pages without runtime errors", async 
   ).toBeVisible();
 
   const routes: { link: string; heading: string }[] = [
+    { link: "Incident Workbench", heading: "Incident workbench" },
     { link: "Pipelines & ETL", heading: "Pipelines & data quality" },
     {
       link: "Investigations & RCA",
@@ -126,6 +127,21 @@ test("navigates across all platform module pages without runtime errors", async 
 
   await page.goto("/evaluations");
   await expect(page.getByText("Pipeline recovers successfully")).toBeVisible();
+
+  await page.goto("/workbench");
+  await expect(
+    page.getByRole("heading", { name: "Incident workbench" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Open incident" }).click();
+  await expect(
+    page.getByText("Triggered Consumer Lag incident."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Propose remediation" }).click();
+  await expect(page.getByText("Remediation proposal recorded.")).toBeVisible();
+  await page.getByRole("button", { name: /Approver/i }).click();
+  await page.getByRole("button", { name: "Approve & verify" }).click();
+  await expect(page.getByText("Approval decision processed.")).toBeVisible();
+  await expect(page.getByText("incident.resolved").first()).toBeVisible();
 
   expect(errors).toEqual([]);
 });

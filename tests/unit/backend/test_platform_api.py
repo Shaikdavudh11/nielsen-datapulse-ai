@@ -177,3 +177,97 @@ def test_platform_reports_evaluations_system_and_architecture() -> None:
     assert len(arch.json()["security_controls"]) == 3
     assert len(arch.json()["observability_kubernetes"]) == 2
     assert len(arch.json()["terraform_cicd"]) == 2
+
+
+def test_platform_workbench_closed_loop_rbac_and_audit() -> None:
+    api = client()
+    viewer_headers = {"X-Datapulse-Role": "viewer", "X-Datapulse-Actor": "viewer-guest"}
+    operator_headers = {"X-Datapulse-Role": "operator", "X-Datapulse-Actor": "operator-alice"}
+    approver_headers = {"X-Datapulse-Role": "approver", "X-Datapulse-Actor": "approver-bob"}
+
+    initial = api.get("/api/v1/platform/workbench", headers=viewer_headers)
+    assert initial.status_code == 200
+    assert initial.json()["persistence_mode"] == "memory_demo"
+
+    # Viewer cannot open incidents.
+    denied = api.post(
+        "/api/v1/platform/workbench/incidents",
+        json={"preset": "consumer_lag"},
+        headers=viewer_headers,
+    )
+    assert denied.status_code == 403
+    assert denied.json()["error"]["code"] == "permission_denied"
+
+    # Operator opens an incident and investigates it.
+    opened = api.post(
+        "/api/v1/platform/workbench/incidents",
+        json={"preset": "consumer_lag"},
+        headers=operator_headers,
+    )
+    assert opened.status_code == 200
+    incident_id = opened.json()["incidents"][0]["id"]
+    assert opened.json()["incidents"][0]["status"] == "open"
+
+    investigated = api.post(
+        f"/api/v1/platform/workbench/incidents/{incident_id}/investigate",
+        json={"question": "Why is consumer lag high?"},
+        headers=operator_headers,
+    )
+    assert investigated.status_code == 200
+    investigation_id = investigated.json()["investigations"][0]["id"]
+
+    # Operator proposes disruptive restart.
+    proposed = api.post(
+        "/api/v1/platform/workbench/actions",
+        json={
+            "incident_id": incident_id,
+            "investigation_id": investigation_id,
+            "action": "restart_workload",
+            "target": "consumer",
+        },
+        headers=operator_headers,
+    )
+    assert proposed.status_code == 200
+    action_id = proposed.json()["actions"][0]["id"]
+    assert proposed.json()["actions"][0]["state"] == "proposed"
+
+    # Operator cannot approve.
+    op_approve = api.post(
+        f"/api/v1/platform/workbench/actions/{action_id}/approve",
+        json={"decision": "approve", "reason": "self test"},
+        headers=operator_headers,
+    )
+    assert op_approve.status_code == 403
+
+    # Approver using the same actor identity as proposer cannot self-approve.
+    same_actor = api.post(
+        f"/api/v1/platform/workbench/actions/{action_id}/approve",
+        json={"decision": "approve", "reason": "self approve"},
+        headers={"X-Datapulse-Role": "approver", "X-Datapulse-Actor": "operator-alice"},
+    )
+    assert same_actor.status_code == 403
+
+    # Distinct approver approves -> 6 checks pass -> incident resolves -> audit events recorded.
+    approved = api.post(
+        f"/api/v1/platform/workbench/actions/{action_id}/approve",
+        json={
+            "decision": "approve",
+            "reason": "Verified lag and OOM evidence",
+            "simulate_api_ok": True,
+            "unhealthy_checks": [],
+        },
+        headers=approver_headers,
+    )
+    assert approved.status_code == 200
+    payload = approved.json()
+    assert payload["actions"][0]["state"] == "succeeded"
+    assert payload["incidents"][0]["status"] == "resolved"
+    audit_actions = {entry["action"] for entry in payload["audit_logs"]}
+    assert {
+        "reliability.incident_opened",
+        "investigation.completed",
+        "remediation.proposed",
+        "remediation.approved",
+        "remediation.succeeded",
+        "incident.resolved",
+    } <= audit_actions

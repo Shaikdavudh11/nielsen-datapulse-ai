@@ -245,6 +245,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/workbench": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Workbench State */
+        get: operations["get_workbench_state"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workbench/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Workbench Propose Action */
+        post: operations["workbench_propose_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workbench/actions/{action_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Workbench Decide Action */
+        post: operations["workbench_decide_action"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workbench/incidents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Workbench Open Incident */
+        post: operations["workbench_open_incident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workbench/incidents/{incident_id}/investigate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Workbench Investigate Incident */
+        post: operations["workbench_investigate_incident"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/workbench/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Workbench Reset Demo */
+        post: operations["workbench_reset_demo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health/consumer": {
         parameters: {
             query?: never;
@@ -317,6 +419,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActionEventView */
+        ActionEventView: {
+            /**
+             * Action Id
+             * Format: uuid
+             */
+            action_id: string;
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+            /** Details */
+            details: {
+                [key: string]: unknown;
+            };
+            /** Id */
+            id: number;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /**
+             * Transition
+             * @enum {string}
+             */
+            transition: "proposed" | "approved" | "rejected" | "execution_started" | "execution_failed" | "verification_succeeded" | "verification_failed";
+        };
         /** ActionPolicy */
         ActionPolicy: {
             /**
@@ -351,6 +482,45 @@ export interface components {
              * @constant
              */
             version: 1;
+        };
+        /** Approval */
+        Approval: {
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+            /**
+             * Approved At
+             * Format: date-time
+             */
+            approved_at: string;
+            /** Reason */
+            reason: string;
+        };
+        /** ApproveActionRequest */
+        ApproveActionRequest: {
+            /**
+             * Decision
+             * @default approve
+             * @enum {string}
+             */
+            decision: "approve" | "reject";
+            /**
+             * Reason
+             * @default Verified incident evidence and rollback plan.
+             */
+            reason: string;
+            /**
+             * Simulate Api Ok
+             * @default true
+             */
+            simulate_api_ok: boolean;
+            /**
+             * Unhealthy Checks
+             * @default []
+             */
+            unhealthy_checks: ("pipeline_health" | "consumer_lag" | "data_freshness" | "processing_success" | "data_completeness" | "downstream_health")[];
         };
         /** ArchitectureInventoryResponse */
         ArchitectureInventoryResponse: {
@@ -430,6 +600,38 @@ export interface components {
              * @constant
              */
             synthetic: true;
+        };
+        /** AuditEvent */
+        AuditEvent: {
+            /** Action */
+            action: string;
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Resource Id
+             * Format: uuid
+             */
+            resource_id: string;
+            /** Resource Type */
+            resource_type: string;
         };
         /** CapabilitySummary */
         CapabilitySummary: {
@@ -763,6 +965,30 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** ExecutionResult */
+        ExecutionResult: {
+            /** Accepted */
+            accepted: boolean;
+            /**
+             * Api Response Ok
+             * @default false
+             */
+            api_response_ok: boolean;
+            /**
+             * Executed At
+             * Format: date-time
+             */
+            executed_at: string;
+            /** Message */
+            message: string;
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "simulation" | "kubernetes" | "processing" | "notification";
+            /** Rollback Procedure */
+            rollback_procedure?: string | null;
+        };
         /** FailureEvaluationSummary */
         FailureEvaluationSummary: {
             /** Detected Count */
@@ -950,6 +1176,53 @@ export interface components {
             /** Warning Count */
             warning_count: number;
         };
+        /** IncidentView */
+        IncidentView: {
+            /** Group */
+            group: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Id */
+            job_id: string | null;
+            /**
+             * Last Seen At
+             * Format: date-time
+             */
+            last_seen_at: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Resolved At */
+            resolved_at: string | null;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "consumer_lag" | "pipeline_freshness" | "etl_failure" | "schema_drift" | "duplicate_records" | "missing_records" | "processing_throughput" | "dataset_completeness";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "warning" | "critical";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "resolved";
+        };
+        /** InvestigateIncidentRequest */
+        InvestigateIncidentRequest: {
+            /**
+             * Question
+             * @default Why did this pipeline fail and what is the workload status?
+             */
+            question: string;
+        };
         /** InvestigateRequest */
         InvestigateRequest: {
             /** Question */
@@ -1105,6 +1378,15 @@ export interface components {
              * @enum {string}
              */
             kind: "source" | "kafka" | "consumer" | "etl" | "dataset" | "downstream";
+        };
+        /** OpenIncidentRequest */
+        OpenIncidentRequest: {
+            /**
+             * Preset
+             * @default consumer_lag
+             * @enum {string}
+             */
+            preset: "consumer_lag" | "etl_failure" | "schema_drift" | "incomplete_dataset";
         };
         /** PipelineSimulationRequest */
         PipelineSimulationRequest: {
@@ -1270,6 +1552,35 @@ export interface components {
              */
             status: "ok";
         };
+        /** ProposeActionRequest */
+        ProposeActionRequest: {
+            /**
+             * Action
+             * @default restart_workload
+             * @enum {string}
+             */
+            action: "restart_workload" | "retry_processing_job" | "scale_workload" | "reprocess_records" | "notify_operators";
+            /** Current Replicas */
+            current_replicas?: number | null;
+            /** Desired Replicas */
+            desired_replicas?: number | null;
+            /**
+             * Incident Id
+             * Format: uuid
+             */
+            incident_id: string;
+            /** Investigation Id */
+            investigation_id?: string | null;
+            /** Message */
+            message?: string | null;
+            /** Record Count */
+            record_count?: number | null;
+            /**
+             * Target
+             * @default consumer
+             */
+            target: string;
+        };
         /** RankedCause */
         RankedCause: {
             /**
@@ -1329,6 +1640,21 @@ export interface components {
              * @enum {string}
              */
             status: "healthy" | "unhealthy" | "unknown";
+        };
+        /** RecoveryVerification */
+        RecoveryVerification: {
+            /**
+             * Api Response Ok
+             * @default false
+             */
+            api_response_ok: boolean;
+            /**
+             * Checked At
+             * Format: date-time
+             */
+            checked_at: string;
+            /** Checks */
+            checks: components["schemas"]["RecoveryCheck"][];
         };
         /** ReliabilityPolicy */
         ReliabilityPolicy: {
@@ -1434,6 +1760,62 @@ export interface components {
             schema_drift?: number | null;
             /** Stored In Window */
             stored_in_window?: number | null;
+        };
+        /** RemediationAction */
+        RemediationAction: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "restart_workload" | "retry_processing_job" | "scale_workload" | "reprocess_records" | "notify_operators";
+            approval?: components["schemas"]["Approval"] | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /** Events */
+            events?: components["schemas"]["ActionEventView"][];
+            execution?: components["schemas"]["ExecutionResult"] | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Incident Id
+             * Format: uuid
+             */
+            incident_id: string;
+            /** Investigation Id */
+            investigation_id: string | null;
+            /** Parameters */
+            parameters: {
+                [key: string]: number | string | boolean;
+            };
+            policy: components["schemas"]["ActionPolicy"];
+            /** Policy Digest */
+            policy_digest: string;
+            /** Recovery Procedure */
+            recovery_procedure?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "proposed" | "approved" | "rejected" | "succeeded" | "failed" | "verification_failed";
+            /** Target */
+            target: string;
+            verification?: components["schemas"]["RecoveryVerification"] | null;
         };
         /** RemediationScenario */
         RemediationScenario: {
@@ -1654,6 +2036,20 @@ export interface components {
             report_titles: string[];
             /** Simulated Finops */
             simulated_finops: boolean;
+        };
+        /** RoleSpec */
+        RoleSpec: {
+            /** Default Actor */
+            default_actor: string;
+            /** Permissions */
+            permissions: string[];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viewer" | "operator" | "approver";
+            /** Summary */
+            summary: string;
         };
         /** RootCauseAnalysis */
         RootCauseAnalysis: {
@@ -1964,6 +2360,71 @@ export interface components {
             restrictions: string;
             /** Scope */
             scope: string;
+        };
+        /** WorkbenchInvestigationSummary */
+        WorkbenchInvestigationSummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Incident Id
+             * Format: uuid
+             */
+            incident_id: string;
+            /** Intent */
+            intent: ("pipeline" | "kafka" | "etl" | "kubernetes")[];
+            /**
+             * Provider
+             * @enum {string}
+             */
+            provider: "offline" | "openai";
+            report?: components["schemas"]["InvestigationReport"] | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "completed" | "partial";
+        };
+        /** WorkbenchStateResponse */
+        WorkbenchStateResponse: {
+            /** Actions */
+            actions: components["schemas"]["RemediationAction"][];
+            /** Active Actor */
+            active_actor: string;
+            /**
+             * Active Role
+             * @enum {string}
+             */
+            active_role: "viewer" | "operator" | "approver";
+            /** Audit Logs */
+            audit_logs: components["schemas"]["AuditEvent"][];
+            /** Disclosure */
+            disclosure: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Incidents */
+            incidents: components["schemas"]["IncidentView"][];
+            /** Investigations */
+            investigations: components["schemas"]["WorkbenchInvestigationSummary"][];
+            /**
+             * Persistence Mode
+             * @enum {string}
+             */
+            persistence_mode: "postgresql" | "memory_demo";
+            /** Roles */
+            roles: components["schemas"]["RoleSpec"][];
         };
         /** WorkloadEvidence */
         WorkloadEvidence: {
@@ -2631,6 +3092,326 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemPostureResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_workbench_state: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Datapulse-Role"?: "viewer" | "operator" | "approver";
+                "X-Datapulse-Actor"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchStateResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    workbench_propose_action: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Datapulse-Role"?: "viewer" | "operator" | "approver";
+                "X-Datapulse-Actor"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchStateResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    workbench_decide_action: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Datapulse-Role"?: "viewer" | "operator" | "approver";
+                "X-Datapulse-Actor"?: string | null;
+            };
+            path: {
+                action_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveActionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchStateResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    workbench_open_incident: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Datapulse-Role"?: "viewer" | "operator" | "approver";
+                "X-Datapulse-Actor"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenIncidentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchStateResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    workbench_investigate_incident: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Datapulse-Role"?: "viewer" | "operator" | "approver";
+                "X-Datapulse-Actor"?: string | null;
+            };
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvestigateIncidentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchStateResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected application failure */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Application not ready */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    workbench_reset_demo: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Datapulse-Role"?: "viewer" | "operator" | "approver";
+                "X-Datapulse-Actor"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkbenchStateResponse"];
                 };
             };
             /** @description Invalid request */

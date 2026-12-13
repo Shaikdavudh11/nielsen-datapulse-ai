@@ -13,6 +13,7 @@ import {
   FileText,
   GitBranch,
   LayoutDashboard,
+  Layers,
   Lock,
   Menu,
   SearchCheck,
@@ -35,6 +36,7 @@ const workspaceNav = [
 ];
 
 const moduleNav = [
+  { href: "/workbench", label: "Incident Workbench", icon: Layers },
   { href: "/pipelines", label: "Pipelines & ETL", icon: GitBranch },
   { href: "/investigations", label: "Investigations & RCA", icon: SearchCheck },
   { href: "/recovery", label: "Recovery & Policy", icon: ShieldCheck },

@@ -489,6 +489,16 @@ def _failure_summary(report: EvaluationReport) -> FailureEvaluationSummary:
 def _capabilities() -> tuple[CapabilitySummary, ...]:
     return (
         CapabilitySummary(
+            key="workbench.lifecycle",
+            label="Closed-loop incident workbench",
+            status="guarded",
+            detail=(
+                "Stateful incident lifecycle with RBAC role switching, dual-actor "
+                "approval, 6-check verification, and immutable audit timeline."
+            ),
+            route="/workbench",
+        ),
+        CapabilitySummary(
             key="pipeline.health",
             label="Pipelines, ETL & reliability",
             status="implemented",

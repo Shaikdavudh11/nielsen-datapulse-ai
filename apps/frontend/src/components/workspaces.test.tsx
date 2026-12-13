@@ -8,6 +8,7 @@ import { PlatformArchitectureWorkspace } from "./platform-architecture-workspace
 import { RemediationWorkspace } from "./remediation-workspace";
 import { ReportsWorkspace } from "./reports-workspace";
 import { SystemPosturePanel } from "./system-posture-panel";
+import { WorkbenchWorkspace } from "./workbench-workspace";
 
 const requestId = "48c30320-4fee-42c1-8ea2-dc189f84fa9e";
 
@@ -23,6 +24,8 @@ const clientMocks = vi.hoisted(() => ({
   fetchFailureEvaluationMarkdown: vi.fn(),
   fetchArchitectureInventory: vi.fn(),
   fetchSystemPosture: vi.fn(),
+  fetchWorkbenchState: vi.fn(),
+  workbenchOpenIncident: vi.fn(),
 }));
 
 vi.mock("@/lib/api/client", async (importOriginal) => ({
@@ -570,6 +573,72 @@ describe("platform module workspaces", () => {
       expect(
         screen.getByText("Modular monolith runtime probes"),
       ).toBeInTheDocument(),
+    );
+  });
+
+  it("renders incident workbench and triggers role-gated incident creation", async () => {
+    const emptyState = {
+      generated_at: new Date().toISOString(),
+      persistence_mode: "memory_demo",
+      disclosure: "Standalone memory demo mode.",
+      active_role: "operator",
+      active_actor: "operator-alice",
+      roles: [
+        {
+          role: "viewer",
+          default_actor: "viewer-guest",
+          permissions: [],
+          summary: "Read-only",
+        },
+        {
+          role: "operator",
+          default_actor: "operator-alice",
+          permissions: ["incident.manage"],
+          summary: "Operator",
+        },
+        {
+          role: "approver",
+          default_actor: "approver-bob",
+          permissions: ["remediation.approve"],
+          summary: "Approver",
+        },
+      ],
+      incidents: [],
+      investigations: [],
+      actions: [],
+      audit_logs: [],
+    };
+    clientMocks.fetchWorkbenchState.mockResolvedValue({
+      requestId,
+      data: emptyState,
+    });
+    clientMocks.workbenchOpenIncident.mockResolvedValue({
+      requestId,
+      data: {
+        ...emptyState,
+        incidents: [
+          {
+            id: "00000000-0000-0000-0000-000000000111",
+            rule: "consumer_lag",
+            group: "platform-demo",
+            job_id: null,
+            severity: "warning",
+            status: "open",
+            opened_at: new Date().toISOString(),
+            last_seen_at: new Date().toISOString(),
+            resolved_at: null,
+          },
+        ],
+      },
+    });
+    const user = userEvent.setup();
+    render(<WorkbenchWorkspace />);
+    await waitFor(() =>
+      expect(screen.getByText("Incident workbench")).toBeInTheDocument(),
+    );
+    await user.click(screen.getByRole("button", { name: /Open incident/i }));
+    await waitFor(() =>
+      expect(clientMocks.workbenchOpenIncident).toHaveBeenCalled(),
     );
   });
 });

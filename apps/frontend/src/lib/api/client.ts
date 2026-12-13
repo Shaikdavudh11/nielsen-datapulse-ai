@@ -29,6 +29,16 @@ export type SystemPostureResponse =
   components["schemas"]["SystemPostureResponse"];
 export type ArchitectureInventoryResponse =
   components["schemas"]["ArchitectureInventoryResponse"];
+export type WorkbenchStateResponse =
+  components["schemas"]["WorkbenchStateResponse"];
+export type OpenIncidentRequest = components["schemas"]["OpenIncidentRequest"];
+export type InvestigateIncidentRequest =
+  components["schemas"]["InvestigateIncidentRequest"];
+export type ProposeActionRequest =
+  components["schemas"]["ProposeActionRequest"];
+export type ApproveActionRequest =
+  components["schemas"]["ApproveActionRequest"];
+export type WorkspaceRole = WorkbenchStateResponse["active_role"];
 
 export type HealthResult = { health: HealthResponse; requestId: string };
 export type PlatformOverviewResult = {
@@ -128,6 +138,7 @@ type RequestOptions<T> = {
   label: string;
   method?: "GET" | "POST";
   body?: unknown;
+  extraHeaders?: Record<string, string>;
   signal?: AbortSignal;
   timeoutMs?: number;
   validate?: (value: unknown) => value is T;
@@ -140,6 +151,7 @@ async function requestJson<T>({
   label,
   method = "GET",
   body,
+  extraHeaders,
   signal,
   timeoutMs = 5000,
   validate,
@@ -162,6 +174,7 @@ async function requestJson<T>({
     const headers: Record<string, string> = {
       Accept: "application/json",
       "X-Request-ID": requestId,
+      ...extraHeaders,
     };
     if (body !== undefined) {
       headers["Content-Type"] = "application/json";
@@ -199,15 +212,24 @@ async function requestJson<T>({
       );
     }
     if (!response.ok) {
-      const notReady =
-        isRecord(data) &&
-        isRecord(data.error) &&
-        data.error.code === "not_ready";
+      const errorCode =
+        isRecord(data) && isRecord(data.error) ? data.error.code : undefined;
+      const errorMessage =
+        isRecord(data) && isRecord(data.error) ? data.error.message : undefined;
+      const notReady = errorCode === "not_ready";
+      const safeUserMessage =
+        typeof errorMessage === "string" &&
+        typeof errorCode === "string" &&
+        ["permission_denied", "policy_violation", "conflict"].includes(
+          errorCode,
+        )
+          ? errorMessage
+          : undefined;
       throw new ApiError(
         notReady ? "not_ready" : "http_error",
         notReady
           ? "The application is starting or stopping. Try again shortly."
-          : `The ${label} could not be completed.`,
+          : (safeUserMessage ?? `The ${label} could not be completed.`),
         correlation,
         response.status,
       );
@@ -413,5 +435,95 @@ export function fetchArchitectureInventory(options?: {
     path: "/api/v1/platform/architecture",
     label: "architecture inventory",
     ...options,
+  });
+}
+
+function workbenchHeaders(role: WorkspaceRole, actor: string) {
+  return {
+    "X-Datapulse-Role": role,
+    "X-Datapulse-Actor": actor,
+  };
+}
+
+export function fetchWorkbenchState(
+  role: WorkspaceRole = "viewer",
+  actor = "viewer-guest",
+  options?: { signal?: AbortSignal; timeoutMs?: number },
+): Promise<ApiResult<WorkbenchStateResponse>> {
+  return requestJson<WorkbenchStateResponse>({
+    path: "/api/v1/platform/workbench",
+    label: "incident workbench",
+    extraHeaders: workbenchHeaders(role, actor),
+    ...options,
+  });
+}
+
+export function workbenchOpenIncident(
+  payload: OpenIncidentRequest,
+  role: WorkspaceRole,
+  actor: string,
+): Promise<ApiResult<WorkbenchStateResponse>> {
+  return requestJson<WorkbenchStateResponse>({
+    path: "/api/v1/platform/workbench/incidents",
+    label: "incident creation",
+    method: "POST",
+    body: payload,
+    extraHeaders: workbenchHeaders(role, actor),
+  });
+}
+
+export function workbenchInvestigateIncident(
+  incidentId: string,
+  payload: InvestigateIncidentRequest,
+  role: WorkspaceRole,
+  actor: string,
+): Promise<ApiResult<WorkbenchStateResponse>> {
+  return requestJson<WorkbenchStateResponse>({
+    path: `/api/v1/platform/workbench/incidents/${incidentId}/investigate`,
+    label: "incident investigation",
+    method: "POST",
+    body: payload,
+    extraHeaders: workbenchHeaders(role, actor),
+  });
+}
+
+export function workbenchProposeAction(
+  payload: ProposeActionRequest,
+  role: WorkspaceRole,
+  actor: string,
+): Promise<ApiResult<WorkbenchStateResponse>> {
+  return requestJson<WorkbenchStateResponse>({
+    path: "/api/v1/platform/workbench/actions",
+    label: "remediation proposal",
+    method: "POST",
+    body: payload,
+    extraHeaders: workbenchHeaders(role, actor),
+  });
+}
+
+export function workbenchDecideAction(
+  actionId: string,
+  payload: ApproveActionRequest,
+  role: WorkspaceRole,
+  actor: string,
+): Promise<ApiResult<WorkbenchStateResponse>> {
+  return requestJson<WorkbenchStateResponse>({
+    path: `/api/v1/platform/workbench/actions/${actionId}/approve`,
+    label: "remediation approval",
+    method: "POST",
+    body: payload,
+    extraHeaders: workbenchHeaders(role, actor),
+  });
+}
+
+export function workbenchResetDemo(
+  role: WorkspaceRole,
+  actor: string,
+): Promise<ApiResult<WorkbenchStateResponse>> {
+  return requestJson<WorkbenchStateResponse>({
+    path: "/api/v1/platform/workbench/reset",
+    label: "workbench reset",
+    method: "POST",
+    extraHeaders: workbenchHeaders(role, actor),
   });
 }

@@ -1,6 +1,58 @@
 {
   "components": {
     "schemas": {
+      "ActionEventView": {
+        "additionalProperties": false,
+        "properties": {
+          "action_id": {
+            "format": "uuid",
+            "title": "Action Id",
+            "type": "string"
+          },
+          "actor_id": {
+            "format": "uuid",
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "transition": {
+            "enum": [
+              "proposed",
+              "approved",
+              "rejected",
+              "execution_started",
+              "execution_failed",
+              "verification_succeeded",
+              "verification_failed"
+            ],
+            "title": "Transition",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action_id",
+          "occurred_at",
+          "transition",
+          "actor_id",
+          "details"
+        ],
+        "title": "ActionEventView",
+        "type": "object"
+      },
       "ActionPolicy": {
         "additionalProperties": false,
         "properties": {
@@ -91,6 +143,78 @@
           "rollback"
         ],
         "title": "ActionPolicy",
+        "type": "object"
+      },
+      "Approval": {
+        "additionalProperties": false,
+        "properties": {
+          "actor_id": {
+            "format": "uuid",
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "approved_at": {
+            "format": "date-time",
+            "title": "Approved At",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor_id",
+          "approved_at",
+          "reason"
+        ],
+        "title": "Approval",
+        "type": "object"
+      },
+      "ApproveActionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "default": "approve",
+            "enum": [
+              "approve",
+              "reject"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "reason": {
+            "default": "Verified incident evidence and rollback plan.",
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "simulate_api_ok": {
+            "default": true,
+            "title": "Simulate Api Ok",
+            "type": "boolean"
+          },
+          "unhealthy_checks": {
+            "default": [],
+            "items": {
+              "enum": [
+                "pipeline_health",
+                "consumer_lag",
+                "data_freshness",
+                "processing_success",
+                "data_completeness",
+                "downstream_health"
+              ],
+              "type": "string"
+            },
+            "title": "Unhealthy Checks",
+            "type": "array"
+          }
+        },
+        "title": "ApproveActionRequest",
         "type": "object"
       },
       "ArchitectureInventoryResponse": {
@@ -282,6 +406,61 @@
           "synthetic"
         ],
         "title": "AudienceEvent",
+        "type": "object"
+      },
+      "AuditEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_.]*$",
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_id": {
+            "format": "uuid",
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "request_id": {
+            "format": "uuid",
+            "title": "Request Id",
+            "type": "string"
+          },
+          "resource_id": {
+            "format": "uuid",
+            "title": "Resource Id",
+            "type": "string"
+          },
+          "resource_type": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Resource Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actor_id",
+          "action",
+          "resource_type",
+          "resource_id",
+          "request_id",
+          "id",
+          "occurred_at"
+        ],
+        "title": "AuditEvent",
         "type": "object"
       },
       "CapabilitySummary": {
@@ -1119,6 +1298,61 @@
         "title": "EvidenceFact",
         "type": "object"
       },
+      "ExecutionResult": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "title": "Accepted",
+            "type": "boolean"
+          },
+          "api_response_ok": {
+            "default": false,
+            "title": "Api Response Ok",
+            "type": "boolean"
+          },
+          "executed_at": {
+            "format": "date-time",
+            "title": "Executed At",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 240,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "provider": {
+            "enum": [
+              "simulation",
+              "kubernetes",
+              "processing",
+              "notification"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "rollback_procedure": {
+            "anyOf": [
+              {
+                "maxLength": 240,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rollback Procedure"
+          }
+        },
+        "required": [
+          "accepted",
+          "executed_at",
+          "provider",
+          "message"
+        ],
+        "title": "ExecutionResult",
+        "type": "object"
+      },
       "FailureEvaluationSummary": {
         "additionalProperties": false,
         "properties": {
@@ -1548,6 +1782,110 @@
         "title": "IncidentSummary",
         "type": "object"
       },
+      "IncidentView": {
+        "properties": {
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "opened_at": {
+            "format": "date-time",
+            "title": "Opened At",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "rule": {
+            "enum": [
+              "consumer_lag",
+              "pipeline_freshness",
+              "etl_failure",
+              "schema_drift",
+              "duplicate_records",
+              "missing_records",
+              "processing_throughput",
+              "dataset_completeness"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "warning",
+              "critical"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rule",
+          "group",
+          "job_id",
+          "severity",
+          "status",
+          "opened_at",
+          "last_seen_at",
+          "resolved_at"
+        ],
+        "title": "IncidentView",
+        "type": "object"
+      },
+      "InvestigateIncidentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "question": {
+            "default": "Why did this pipeline fail and what is the workload status?",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "title": "InvestigateIncidentRequest",
+        "type": "object"
+      },
       "InvestigateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1924,6 +2262,24 @@
           "kind"
         ],
         "title": "Node",
+        "type": "object"
+      },
+      "OpenIncidentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "preset": {
+            "default": "consumer_lag",
+            "enum": [
+              "consumer_lag",
+              "etl_failure",
+              "schema_drift",
+              "incomplete_dataset"
+            ],
+            "title": "Preset",
+            "type": "string"
+          }
+        },
+        "title": "OpenIncidentRequest",
         "type": "object"
       },
       "PipelineSimulationRequest": {
@@ -2308,6 +2664,103 @@
         "title": "ProbeResponse",
         "type": "object"
       },
+      "ProposeActionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "default": "restart_workload",
+            "enum": [
+              "restart_workload",
+              "retry_processing_job",
+              "scale_workload",
+              "reprocess_records",
+              "notify_operators"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "current_replicas": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Replicas"
+          },
+          "desired_replicas": {
+            "anyOf": [
+              {
+                "maximum": 20.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Desired Replicas"
+          },
+          "incident_id": {
+            "format": "uuid",
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "investigation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Investigation Id"
+          },
+          "message": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "record_count": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Record Count"
+          },
+          "target": {
+            "default": "consumer",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Target",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incident_id"
+        ],
+        "title": "ProposeActionRequest",
+        "type": "object"
+      },
       "RankedCause": {
         "additionalProperties": false,
         "properties": {
@@ -2449,6 +2902,36 @@
           "evidence"
         ],
         "title": "RecoveryCheck",
+        "type": "object"
+      },
+      "RecoveryVerification": {
+        "additionalProperties": false,
+        "properties": {
+          "api_response_ok": {
+            "default": false,
+            "title": "Api Response Ok",
+            "type": "boolean"
+          },
+          "checked_at": {
+            "format": "date-time",
+            "title": "Checked At",
+            "type": "string"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/RecoveryCheck"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "title": "Checks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "checked_at",
+          "checks"
+        ],
+        "title": "RecoveryVerification",
         "type": "object"
       },
       "ReliabilityPolicy": {
@@ -2704,6 +3187,163 @@
           "group"
         ],
         "title": "ReliabilitySnapshot",
+        "type": "object"
+      },
+      "RemediationAction": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "restart_workload",
+              "retry_processing_job",
+              "scale_workload",
+              "reprocess_records",
+              "notify_operators"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "approval": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Approval"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "format": "uuid",
+            "title": "Created By",
+            "type": "string"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/ActionEventView"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "execution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExecutionResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "incident_id": {
+            "format": "uuid",
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "investigation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Investigation Id"
+          },
+          "parameters": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "boolean"
+                }
+              ]
+            },
+            "title": "Parameters",
+            "type": "object"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/ActionPolicy"
+          },
+          "policy_digest": {
+            "title": "Policy Digest",
+            "type": "string"
+          },
+          "recovery_procedure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Procedure"
+          },
+          "state": {
+            "enum": [
+              "proposed",
+              "approved",
+              "rejected",
+              "succeeded",
+              "failed",
+              "verification_failed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "verification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecoveryVerification"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "incident_id",
+          "investigation_id",
+          "action",
+          "target",
+          "parameters",
+          "state",
+          "created_by",
+          "created_at",
+          "expires_at",
+          "policy",
+          "policy_digest"
+        ],
+        "title": "RemediationAction",
         "type": "object"
       },
       "RemediationScenario": {
@@ -3283,6 +3923,43 @@
           "cost_summary"
         ],
         "title": "ReportSummary",
+        "type": "object"
+      },
+      "RoleSpec": {
+        "additionalProperties": false,
+        "properties": {
+          "default_actor": {
+            "title": "Default Actor",
+            "type": "string"
+          },
+          "permissions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "viewer",
+              "operator",
+              "approver"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "default_actor",
+          "permissions",
+          "summary"
+        ],
+        "title": "RoleSpec",
         "type": "object"
       },
       "RootCauseAnalysis": {
@@ -4075,6 +4752,173 @@
           "restrictions"
         ],
         "title": "ToolCapabilitySpec",
+        "type": "object"
+      },
+      "WorkbenchInvestigationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "incident_id": {
+            "format": "uuid",
+            "title": "Incident Id",
+            "type": "string"
+          },
+          "intent": {
+            "items": {
+              "enum": [
+                "pipeline",
+                "kafka",
+                "etl",
+                "kubernetes"
+              ],
+              "type": "string"
+            },
+            "title": "Intent",
+            "type": "array"
+          },
+          "provider": {
+            "enum": [
+              "offline",
+              "openai"
+            ],
+            "title": "Provider",
+            "type": "string"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InvestigationReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "enum": [
+              "running",
+              "completed",
+              "partial"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "incident_id",
+          "state",
+          "provider",
+          "created_at",
+          "finished_at",
+          "intent"
+        ],
+        "title": "WorkbenchInvestigationSummary",
+        "type": "object"
+      },
+      "WorkbenchStateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "actions": {
+            "items": {
+              "$ref": "#/components/schemas/RemediationAction"
+            },
+            "title": "Actions",
+            "type": "array"
+          },
+          "active_actor": {
+            "title": "Active Actor",
+            "type": "string"
+          },
+          "active_role": {
+            "enum": [
+              "viewer",
+              "operator",
+              "approver"
+            ],
+            "title": "Active Role",
+            "type": "string"
+          },
+          "audit_logs": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            },
+            "title": "Audit Logs",
+            "type": "array"
+          },
+          "disclosure": {
+            "title": "Disclosure",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "incidents": {
+            "items": {
+              "$ref": "#/components/schemas/IncidentView"
+            },
+            "title": "Incidents",
+            "type": "array"
+          },
+          "investigations": {
+            "items": {
+              "$ref": "#/components/schemas/WorkbenchInvestigationSummary"
+            },
+            "title": "Investigations",
+            "type": "array"
+          },
+          "persistence_mode": {
+            "enum": [
+              "postgresql",
+              "memory_demo"
+            ],
+            "title": "Persistence Mode",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/RoleSpec"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "generated_at",
+          "persistence_mode",
+          "disclosure",
+          "active_role",
+          "active_actor",
+          "roles",
+          "incidents",
+          "investigations",
+          "actions",
+          "audit_logs"
+        ],
+        "title": "WorkbenchStateResponse",
         "type": "object"
       },
       "WorkloadEvidence": {
@@ -4911,6 +5755,570 @@
         "summary": "Get Platform System",
         "tags": [
           "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/workbench": {
+      "get": {
+        "operationId": "get_workbench_state",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Datapulse-Role",
+            "required": false,
+            "schema": {
+              "default": "viewer",
+              "enum": [
+                "viewer",
+                "operator",
+                "approver"
+              ],
+              "title": "X-Datapulse-Role",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Datapulse-Actor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Datapulse-Actor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbenchStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Get Workbench State",
+        "tags": [
+          "platform-workbench"
+        ]
+      }
+    },
+    "/api/v1/platform/workbench/actions": {
+      "post": {
+        "operationId": "workbench_propose_action",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Datapulse-Role",
+            "required": false,
+            "schema": {
+              "default": "viewer",
+              "enum": [
+                "viewer",
+                "operator",
+                "approver"
+              ],
+              "title": "X-Datapulse-Role",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Datapulse-Actor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Datapulse-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbenchStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Workbench Propose Action",
+        "tags": [
+          "platform-workbench"
+        ]
+      }
+    },
+    "/api/v1/platform/workbench/actions/{action_id}/approve": {
+      "post": {
+        "operationId": "workbench_decide_action",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "action_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Action Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Datapulse-Role",
+            "required": false,
+            "schema": {
+              "default": "viewer",
+              "enum": [
+                "viewer",
+                "operator",
+                "approver"
+              ],
+              "title": "X-Datapulse-Role",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Datapulse-Actor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Datapulse-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveActionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbenchStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Workbench Decide Action",
+        "tags": [
+          "platform-workbench"
+        ]
+      }
+    },
+    "/api/v1/platform/workbench/incidents": {
+      "post": {
+        "operationId": "workbench_open_incident",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Datapulse-Role",
+            "required": false,
+            "schema": {
+              "default": "viewer",
+              "enum": [
+                "viewer",
+                "operator",
+                "approver"
+              ],
+              "title": "X-Datapulse-Role",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Datapulse-Actor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Datapulse-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenIncidentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbenchStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Workbench Open Incident",
+        "tags": [
+          "platform-workbench"
+        ]
+      }
+    },
+    "/api/v1/platform/workbench/incidents/{incident_id}/investigate": {
+      "post": {
+        "operationId": "workbench_investigate_incident",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "incident_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Incident Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Datapulse-Role",
+            "required": false,
+            "schema": {
+              "default": "viewer",
+              "enum": [
+                "viewer",
+                "operator",
+                "approver"
+              ],
+              "title": "X-Datapulse-Role",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Datapulse-Actor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Datapulse-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvestigateIncidentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbenchStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Workbench Investigate Incident",
+        "tags": [
+          "platform-workbench"
+        ]
+      }
+    },
+    "/api/v1/platform/workbench/reset": {
+      "post": {
+        "operationId": "workbench_reset_demo",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Datapulse-Role",
+            "required": false,
+            "schema": {
+              "default": "viewer",
+              "enum": [
+                "viewer",
+                "operator",
+                "approver"
+              ],
+              "title": "X-Datapulse-Role",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-Datapulse-Actor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Datapulse-Actor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkbenchStateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected application failure"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Application not ready"
+          }
+        },
+        "summary": "Workbench Reset Demo",
+        "tags": [
+          "platform-workbench"
         ]
       }
     },

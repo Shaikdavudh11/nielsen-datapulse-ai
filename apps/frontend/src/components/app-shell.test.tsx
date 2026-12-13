@@ -104,6 +104,7 @@ describe("application shell", () => {
     );
     for (const label of [
       "System status",
+      "Incident Workbench",
       "Pipelines & ETL",
       "Investigations & RCA",
       "Recovery & Policy",
