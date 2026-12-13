@@ -76,10 +76,13 @@ What these commands do:
 - `up` starts PostgreSQL, Redpanda, MinIO, bootstrap, API, and the backend consumer.
 - `status` shows only this Compose project's containers.
 
-The Compose API is available at:
+The Compose API and interactive API documentation are available at:
 
 ```text
 http://127.0.0.1:18000
+http://127.0.0.1:18000/docs          # Swagger UI
+http://127.0.0.1:18000/redoc         # ReDoc API Reference
+http://127.0.0.1:18000/openapi.json  # OpenAPI 3.1 JSON schema
 ```
 
 Check API health:
@@ -196,12 +199,20 @@ uv sync --frozen
 uv run uvicorn datapulse.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-Terminal 2:
+Terminal 2 (dev mode, compiles routes on first visit):
 
 ```sh
 cd apps/frontend
 npm ci
-npm run dev
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 npm run dev
+```
+
+Or run the pre-compiled production frontend for instant page loads:
+
+```sh
+cd apps/frontend
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 npm run build
+npm start -- --port 3000
 ```
 
 Open:
@@ -210,13 +221,15 @@ Open:
 http://127.0.0.1:3000
 ```
 
-Useful backend URLs:
+Useful backend & API documentation URLs:
 
 ```text
+http://127.0.0.1:8000/docs          # Swagger UI (interactive API explorer)
+http://127.0.0.1:8000/redoc         # ReDoc (clean developer reference)
+http://127.0.0.1:8000/openapi.json  # OpenAPI 3.1 JSON schema
 http://127.0.0.1:8000/api/v1/health
 http://127.0.0.1:8000/health/live
 http://127.0.0.1:8000/health/ready
-http://127.0.0.1:8000/docs
 ```
 
 This mode does not start PostgreSQL, Redpanda, MinIO, the consumer, or the ETL

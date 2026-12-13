@@ -23,10 +23,13 @@ Uvicorn's own startup/shutdown messages are separate server diagnostics.
 
 Check [liveness](http://127.0.0.1:8000/health/live),
 [readiness](http://127.0.0.1:8000/health/ready),
-[versioned health](http://127.0.0.1:8000/api/v1/health), and
-[interactive OpenAPI documentation](http://127.0.0.1:8000/docs).
-Stop the process with Ctrl+C. Readiness reflects lifecycle completion only;
-PostgreSQL and pipeline checks have not been introduced.
+[versioned health](http://127.0.0.1:8000/api/v1/health),
+[Swagger UI](http://127.0.0.1:8000/docs),
+[ReDoc](http://127.0.0.1:8000/redoc), and the
+[OpenAPI JSON schema](http://127.0.0.1:8000/openapi.json).
+Stop the process with Ctrl+C. API routes enforce a strict `default-src 'none'`
+CSP, while `/docs` and `/redoc` allow Swagger UI and ReDoc assets when
+`DATAPULSE_DOCS_ENABLED` is enabled (the default outside production).
 
 ### Backend configuration
 
@@ -81,10 +84,18 @@ npm ci
 npm run dev
 ```
 
-Open [the workspace](http://127.0.0.1:3000). Overview and System status are real
-routes. Other capabilities are labelled as planned, with no fabricated counts or
-pipeline state. The sidebar becomes an accessible Sheet on smaller screens.
-Loading, retryable route error, global error, and not-found states are included.
+Open [the workspace](http://127.0.0.1:3000). The sidebar becomes an accessible Sheet
+on smaller screens, and loading, retryable route error, global error, and
+not-found states are included.
+
+For faster initial page loads without Next.js dev-server on-demand compilation,
+build and serve the production bundle instead:
+
+```sh
+cd apps/frontend
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000 npm run build
+npm start -- --port 3000
+```
 
 To verify and serve the production build from `apps/frontend`:
 
